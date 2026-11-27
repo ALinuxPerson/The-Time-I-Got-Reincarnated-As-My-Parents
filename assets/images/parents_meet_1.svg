@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2B3252"/>
+      <stop offset="55%" stop-color="#4A5580"/>
+      <stop offset="100%" stop-color="#8B7FA8"/>
+    </linearGradient>
+    <radialGradient id="awningGlow" cx="50%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#FFE7A8" stop-opacity="0.75"/>
+      <stop offset="60%" stop-color="#FFD294" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFD294" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Evening rainy sky -->
+  <rect width="1280" height="720" fill="url(#sky1)"/>
+
+  <!-- Soft warm storefront glow -->
+  <ellipse cx="640" cy="360" rx="520" ry="300" fill="url(#awningGlow)"/>
+
+  <!-- Wet sidewalk -->
+  <rect x="0" y="540" width="1280" height="180" fill="#23253A"/>
+  <line x1="0" y1="540" x2="1280" y2="540" stroke="#111111" stroke-width="5"/>
+
+  <!-- Storefront window behind them -->
+  <rect x="260" y="180" width="760" height="360" fill="#FFF2DC" stroke="#111111" stroke-width="6"/>
+  <rect x="290" y="210" width="700" height="250" fill="#FFE6B8" stroke="#111111" stroke-width="4"/>
+  <line x1="640" y1="210" x2="640" y2="460" stroke="#111111" stroke-width="4"/>
+
+  <!-- Striped awning -->
+  <polygon points="210,180 1070,180 1120,245 160,245" fill="#5363D6" stroke="#111111" stroke-width="6"/>
+  <polygon points="320,180 420,180 400,245 290,245" fill="#FDFBF6" opacity="0.9"/>
+  <polygon points="520,180 620,180 620,245 520,245" fill="#FDFBF6" opacity="0.9"/>
+  <polygon points="720,180 820,180 840,245 740,245" fill="#FDFBF6" opacity="0.9"/>
+  <polygon points="920,180 1010,180 1045,245 950,245" fill="#FDFBF6" opacity="0.9"/>
+
+  <!-- Left parent silhouette (young, reaching out) -->
+  <g stroke="#111111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="515" cy="345" r="34" fill="#FDFBF6"/>
+    <path d="M484,335 Q515,295 548,335 Q540,318 515,316 Q492,318 484,335 Z" fill="#1C1929"/>
+    <path d="M472,540 L482,415 Q486,388 515,388 Q544,388 548,415 L556,540 Z" fill="#3D4B7A"/>
+    <!-- Reaching arm -->
+    <path d="M542,422 L608,448" stroke="#111111" stroke-width="10"/>
+  </g>
+
+  <!-- Right parent silhouette (young, reaching out) -->
+  <g stroke="#111111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="765" cy="352" r="33" fill="#FDFBF6"/>
+    <path d="M730,350 Q736,304 768,308 Q800,312 802,368 L792,395 Q784,365 782,340 Q756,332 730,350 Z" fill="#1C1929"/>
+    <path d="M726,540 L734,420 Q738,392 765,392 Q792,392 796,420 L806,540 Z" fill="#A14D6C"/>
+    <!-- Reaching arm -->
+    <path d="M738,426 L672,448" stroke="#111111" stroke-width="10"/>
+  </g>
+
+  <!-- Shared forgotten umbrella standing between them -->
+  <g stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="640" y1="418" x2="640" y2="540" stroke="#111111" stroke-width="6"/>
+    <path d="M640,418 Q640,400 656,400 Q668,400 668,412" fill="none" stroke="#111111" stroke-width="6"/>
+    <polygon points="622,455 658,455 640,536" fill="#C83737"/>
+    <!-- Little spark where hands almost meet -->
+    <circle cx="640" cy="448" r="14" fill="#FFF3A6" stroke="#D9941E" stroke-width="3"/>
+  </g>
+
+  <!-- Rain streaks -->
+  <g stroke="#C8E7FF" stroke-width="2.5" stroke-linecap="round" opacity="0.55">
+    <line x1="120" y1="70" x2="90" y2="170"/>
+    <line x1="200" y1="290" x2="170" y2="390"/>
+    <line x1="140" y1="430" x2="115" y2="515"/>
+    <line x1="1120" y1="90" x2="1090" y2="195"/>
+    <line x1="1180" y1="280" x2="1150" y2="380"/>
+    <line x1="1080" y1="410" x2="1055" y2="495"/>
+    <line x1="360" y1="40" x2="338" y2="120"/>
+    <line x1="880" y1="50" x2="858" y2="130"/>
+  </g>
+
+  <!-- Puddle reflections -->
+  <ellipse cx="640" cy="618" rx="230" ry="20" fill="#FFE7A8" opacity="0.22"/>
+  <ellipse cx="640" cy="618" rx="140" ry="11" fill="#C8E7FF" opacity="0.24"/>
+
+  <!-- Placeholder tag -->
+  <rect x="28" y="24" width="388" height="42" fill="#FDFBF6" stroke="#111111" stroke-width="3"/>
+  <text x="46" y="51" font-family="monospace" font-size="20" font-weight="bold" fill="#111111">[ PLACEHOLDER • PARENTS MEET 01 ]</text>
+</svg>

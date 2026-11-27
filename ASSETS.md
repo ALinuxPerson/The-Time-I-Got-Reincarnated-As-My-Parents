@@ -13,6 +13,9 @@ Replace these placeholder files in `assets/images/` with final artwork:
 | `assets/images/banner.gif` | `2304×1368` | Title Screen (`HomeScreen`) | Animated title screen banner. |
 | `assets/images/background.png` | `3640×2048` | Game screen and story map | Pixel-art sky and meadow background. |
 | `assets/images/crosswalk_rain.jpg` | 16:9 (`1280×720`) | Intro Death & Mirrored Ending (`OnboardingScreen`, `EndingScreen`) | Classic isekai rainy night crosswalk: wet asphalt, glowing pedestrian signal, approaching delivery truck headlights in pixel rain. |
+| `assets/images/parents_meet_1.svg` | 16:9 (`1280×720`) | Intro Parents-Meet Cutscene (`OnboardingScreen`) | Rainy storefront awning where your young parents first reach for the same forgotten umbrella. |
+| `assets/images/parents_meet_2.svg` | 16:9 (`1280×720`) | Intro Parents-Meet Cutscene (`OnboardingScreen`) | Cozy corner café table with two steaming cups and a rainy window as they talk and laugh. |
+| `assets/images/parents_meet_3.svg` | 16:9 (`1280×720`) | Intro Parents-Meet Cutscene (`OnboardingScreen`) | Evening walk side-by-side under warm streetlamps, sharing a quiet promise before you are born. |
 | `assets/images/ending_dream_achieved.jpg` | 16:9 (`1280×720`) | Ending A & Memory Timeline (`EndingScreen`, `RoadmapScreen`) | Golden-hour hillside meadow overlooking a peaceful pixel town with floating lanterns and a sketchbook on a bench. |
 | `assets/images/ending_dream_unfulfilled.jpg` | 16:9 (`1280×720`) | Ending B & Memory Timeline (`EndingScreen`, `RoadmapScreen`) | Quiet bedroom window at dusk with rain streaks, warm desk lamp, closed dusty notebook, bittersweet blue-gray palette. |
 

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#29244A"/>
+      <stop offset="48%" stop-color="#6B5B95"/>
+      <stop offset="82%" stop-color="#E8A598"/>
+      <stop offset="100%" stop-color="#FFE0A3"/>
+    </linearGradient>
+    <radialGradient id="streetGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF4B8" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#FFD294" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FFD294" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Golden-hour / twilight sky -->
+  <rect width="1280" height="720" fill="url(#duskSky)"/>
+
+  <!-- Tiny stars -->
+  <g fill="#FFFDF5" opacity="0.85">
+    <circle cx="220" cy="110" r="3"/>
+    <circle cx="390" cy="78" r="2.5"/>
+    <circle cx="640" cy="95" r="3.5"/>
+    <circle cx="880" cy="82" r="2.5"/>
+    <circle cx="1060" cy="130" r="3"/>
+  </g>
+
+  <!-- Distant town rooftops -->
+  <path d="M0,475 L120,475 L120,430 L210,430 L210,468 L310,468 L310,415 L420,415 L420,472 L860,472 L860,420 L980,420 L980,460 L1100,460 L1100,405 L1210,405 L1210,475 L1280,475 L1280,535 L0,535 Z" fill="#2E294E" opacity="0.72"/>
+
+  <!-- Sidewalk & road -->
+  <rect x="0" y="535" width="1280" height="185" fill="#322C4A"/>
+  <line x1="0" y1="535" x2="1280" y2="535" stroke="#111111" stroke-width="5"/>
+  <polygon points="560,535 720,535 940,720 340,720" fill="#463E63"/>
+
+  <!-- Left streetlamp -->
+  <circle cx="265" cy="240" r="125" fill="url(#streetGlow)"/>
+  <line x1="230" y1="540" x2="230" y2="220" stroke="#111111" stroke-width="7"/>
+  <line x1="230" y1="220" x2="268" y2="220" stroke="#111111" stroke-width="6"/>
+  <circle cx="268" cy="236" r="14" fill="#FFF3A6" stroke="#111111" stroke-width="4"/>
+
+  <!-- Right streetlamp -->
+  <circle cx="1015" cy="240" r="125" fill="url(#streetGlow)"/>
+  <line x1="1050" y1="540" x2="1050" y2="220" stroke="#111111" stroke-width="7"/>
+  <line x1="1050" y1="220" x2="1012" y2="220" stroke="#111111" stroke-width="6"/>
+  <circle cx="1012" cy="236" r="14" fill="#FFF3A6" stroke="#111111" stroke-width="4"/>
+
+  <!-- Two figures walking side by side, holding hands -->
+  <g stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left parent -->
+    <circle cx="575" cy="395" r="30" fill="#FDFBF6"/>
+    <path d="M548,388 Q575,350 603,388 Q592,374 575,372 Q558,374 548,388 Z" fill="#1C1929"/>
+    <path d="M540,565 L548,452 Q552,430 575,430 Q598,430 602,452 L610,565 Z" fill="#3D4B7A"/>
+    <line x1="560" y1="565" x2="554" y2="625" stroke-width="8"/>
+    <line x1="590" y1="565" x2="596" y2="625" stroke-width="8"/>
+
+    <!-- Right parent -->
+    <circle cx="705" cy="402" r="29" fill="#FDFBF6"/>
+    <path d="M674,398 Q680,358 708,362 Q735,366 737,414 L728,438 Q721,412 719,392 Q696,384 674,398 Z" fill="#1C1929"/>
+    <path d="M672,565 L678,456 Q682,434 705,434 Q728,434 732,456 L740,565 Z" fill="#A14D6C"/>
+    <line x1="690" y1="565" x2="686" y2="625" stroke-width="8"/>
+    <line x1="720" y1="565" x2="725" y2="625" stroke-width="8"/>
+
+    <!-- Joined hands -->
+    <path d="M602,468 L640,494 L678,470" fill="none" stroke="#111111" stroke-width="8"/>
+  </g>
+
+  <!-- Subtle glowing light above them foreshadowing rebirth -->
+  <path d="M640,315 L645,332 L662,337 L645,342 L640,359 L635,342 L618,337 L635,332 Z" fill="#FFF8DC" stroke="#D9941E" stroke-width="2.5"/>
+
+  <!-- Placeholder tag -->
+  <rect x="28" y="24" width="388" height="42" fill="#FDFBF6" stroke="#111111" stroke-width="3"/>
+  <text x="46" y="51" font-family="monospace" font-size="20" font-weight="bold" fill="#111111">[ PLACEHOLDER • PARENTS MEET 03 ]</text>
+</svg>

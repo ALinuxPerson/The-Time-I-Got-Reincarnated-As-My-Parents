@@ -624,11 +624,10 @@ class SketchImageFrame extends StatelessWidget {
             padding: EdgeInsets.zero,
             borderColor: borderColor,
             showShadow: showShadow,
-            child: Image.asset(
-              assetPath,
+            child: ArtworkImage(
+              assetPath: assetPath,
               fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
-              errorBuilder: (_, _, _) =>
+              fallbackBuilder: (_) =>
                   fallback ??
                   Container(
                     color: OmoriColors.warmPaper,

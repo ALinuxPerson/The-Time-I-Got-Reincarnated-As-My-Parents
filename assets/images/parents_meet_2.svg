@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="cafeWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDF5E6"/>
+      <stop offset="100%" stop-color="#F1E1C8"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="50%" cy="22%" r="58%">
+      <stop offset="0%" stop-color="#FFF2B2" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#FFD996" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFD996" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Warm cafe interior -->
+  <rect width="1280" height="720" fill="url(#cafeWall)"/>
+
+  <!-- Rainy café window -->
+  <rect x="360" y="90" width="560" height="310" fill="#4A5580" stroke="#111111" stroke-width="6"/>
+  <line x1="640" y1="90" x2="640" y2="400" stroke="#111111" stroke-width="5"/>
+  <line x1="360" y1="245" x2="920" y2="245" stroke="#111111" stroke-width="5"/>
+  <!-- Rain streaks on glass -->
+  <g stroke="#C8E7FF" stroke-width="3" stroke-linecap="round" opacity="0.6">
+    <line x1="430" y1="125" x2="410" y2="185"/>
+    <line x1="520" y1="150" x2="500" y2="215"/>
+    <line x1="720" y1="120" x2="700" y2="190"/>
+    <line x1="830" y1="155" x2="810" y2="220"/>
+    <line x1="470" y1="280" x2="452" y2="340"/>
+    <line x1="780" y1="290" x2="762" y2="350"/>
+  </g>
+
+  <!-- Hanging warm lamp -->
+  <line x1="640" y1="0" x2="640" y2="135" stroke="#111111" stroke-width="5"/>
+  <path d="M585,175 Q640,115 695,175 Z" fill="#1C1929" stroke="#111111" stroke-width="5"/>
+  <circle cx="640" cy="182" r="14" fill="#FFF3A6" stroke="#111111" stroke-width="3"/>
+  <ellipse cx="640" cy="240" rx="460" ry="260" fill="url(#lampGlow)"/>
+
+  <!-- Left person seated -->
+  <g stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="345" cy="365" r="42" fill="#FDFBF6"/>
+    <path d="M306,356 Q345,305 385,356 Q370,336 345,334 Q320,336 306,356 Z" fill="#1C1929"/>
+    <!-- Warm smile -->
+    <path d="M352,376 Q362,385 372,375" fill="none" stroke="#111111" stroke-width="4"/>
+    <path d="M275,545 L292,438 Q300,412 345,412 Q390,412 400,438 L420,545 Z" fill="#3D4B7A"/>
+  </g>
+
+  <!-- Right person seated -->
+  <g stroke="#111111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="935" cy="370" r="41" fill="#FDFBF6"/>
+    <path d="M892,366 Q898,312 938,316 Q978,320 982,386 L968,425 Q958,386 955,356 Q924,346 892,366 Z" fill="#1C1929"/>
+    <!-- Warm smile -->
+    <path d="M908,380 Q918,389 928,379" fill="none" stroke="#111111" stroke-width="4"/>
+    <path d="M860,545 L880,442 Q890,416 935,416 Q980,416 988,442 L1005,545 Z" fill="#A14D6C"/>
+  </g>
+
+  <!-- Wooden corner table -->
+  <rect x="240" y="510" width="800" height="36" fill="#C79663" stroke="#111111" stroke-width="6"/>
+  <rect x="300" y="546" width="34" height="174" fill="#9E7144" stroke="#111111" stroke-width="5"/>
+  <rect x="946" y="546" width="34" height="174" fill="#9E7144" stroke="#111111" stroke-width="5"/>
+
+  <!-- Two steaming cups -->
+  <g stroke="#111111" stroke-width="4.5" stroke-linecap="round">
+    <!-- Left cup -->
+    <rect x="495" y="458" width="58" height="52" rx="6" fill="#FFFFFF"/>
+    <path d="M553,470 Q573,470 573,486 Q573,502 553,502" fill="none"/>
+    <!-- Right cup -->
+    <rect x="727" y="458" width="58" height="52" rx="6" fill="#F3F2FF"/>
+    <path d="M727,470 Q707,470 707,486 Q707,502 727,502" fill="none"/>
+    <!-- Steam curls -->
+    <path d="M518,444 Q508,426 522,410 Q532,396 520,382" fill="none" stroke="#8C7B6B" stroke-width="3.5"/>
+    <path d="M536,444 Q546,428 534,412" fill="none" stroke="#8C7B6B" stroke-width="3.5"/>
+    <path d="M750,444 Q740,426 754,410 Q764,396 752,382" fill="none" stroke="#8C7B6B" stroke-width="3.5"/>
+    <path d="M768,444 Q778,428 766,412" fill="none" stroke="#8C7B6B" stroke-width="3.5"/>
+  </g>
+
+  <!-- Open sketchbook between the cups -->
+  <polygon points="595,510 640,498 685,510 640,510" fill="#FFFFFF" stroke="#111111" stroke-width="3.5"/>
+
+  <!-- Placeholder tag -->
+  <rect x="28" y="24" width="388" height="42" fill="#FDFBF6" stroke="#111111" stroke-width="3"/>
+  <text x="46" y="51" font-family="monospace" font-size="20" font-weight="bold" fill="#111111">[ PLACEHOLDER • PARENTS MEET 02 ]</text>
+</svg>

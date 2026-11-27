@@ -55,7 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String? _errorText;
   bool _saving = false;
   int? _createdSessionId;
-  int _introBeat = -1; // -1 = wizard, 0..3 = intro death cutscene
+  int _introBeat = -1; // -1 = wizard, 0..6 = intro & parents-meet cutscene
 
   String get _playerName => _nameController.text.trim();
   int get _playerAge => int.tryParse(_ageController.text.trim()) ?? 21;
@@ -174,15 +174,53 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     });
   }
 
-  List<String> get _introLines => [
-    'You are $_playerAge years old. Waiting at a crosswalk in the pouring rain, you catch yourself thinking one last quiet thought...',
-    '"If only I had been raised differently... maybe by now I would have become: $_dreamSummary."',
-    'The pedestrian light flickers.\nA delivery truck’s headlights tear through the rain.\nTires scream against wet asphalt — and everything cuts to white.',
-    '[ SYSTEM: REINCARNATION COMPLETE ]\n\nWhen you open your eyes, the rain is gone. In your trembling arms is a newborn — tiny, crying, wearing your name: $_playerName.\n\nYou have been reborn in another timeline... as your own parents.',
+  List<_IntroBeat> get _introBeats => [
+    _IntroBeat(
+      kind: _IntroBeatKind.whiteSpace,
+      text:
+          'You are $_playerAge years old. Waiting at a crosswalk in the pouring rain, you catch yourself thinking one last quiet thought...',
+    ),
+    _IntroBeat(
+      kind: _IntroBeatKind.whiteSpace,
+      text:
+          '"If only I had been raised differently... maybe by now I would have become: $_dreamSummary."',
+    ),
+    const _IntroBeat(
+      kind: _IntroBeatKind.accident,
+      imageAsset: 'assets/images/crosswalk_rain.jpg',
+      text:
+          'The pedestrian light flickers.\nA delivery truck’s headlights tear through the rain.\nTires scream against wet asphalt — and everything cuts to white.',
+    ),
+    const _IntroBeat(
+      kind: _IntroBeatKind.parentsMeet,
+      caption: 'MEMORY 01 • BEFORE YOU WERE BORN',
+      imageAsset: 'assets/images/parents_meet_1.svg',
+      text:
+          '[ SYSTEM: REWINDING TIMELINE ]\n\nYears before you were ever born, the white fades into a rainy storefront awning. Two strangers reach for the same forgotten umbrella — younger, softer, carrying none of the exhaustion you remember.',
+    ),
+    const _IntroBeat(
+      kind: _IntroBeatKind.parentsMeet,
+      caption: 'MEMORY 02 • TWO STRANGERS',
+      imageAsset: 'assets/images/parents_meet_2.svg',
+      text:
+          'They share a quiet corner table over two steaming cups while the rain taps against the glass. For the first time, you see your parents not as "Mom" and "Dad", but as two hopeful people still figuring out who they want to be.',
+    ),
+    const _IntroBeat(
+      kind: _IntroBeatKind.parentsMeet,
+      caption: 'MEMORY 03 • A SHARED PROMISE',
+      imageAsset: 'assets/images/parents_meet_3.svg',
+      text:
+          'Seasons pass in a single breath — a walk home under warm streetlamps, laughter in a tiny kitchen, a whispered promise to give their future child everything they never had. Then the light blooms bright.',
+    ),
+    _IntroBeat(
+      kind: _IntroBeatKind.rebirth,
+      text:
+          '[ SYSTEM: REINCARNATION COMPLETE ]\n\nWhen you open your eyes, the rain is gone. In your trembling arms is a newborn — tiny, crying, wearing your name: $_playerName.\n\nYou have been reborn in another timeline... as your own parents.',
+    ),
   ];
 
   void _advanceBeat() {
-    if (_introBeat < _introLines.length - 1) {
+    if (_introBeat < _introBeats.length - 1) {
       SoundService.playUi(UiSound.advance);
       setState(() {
         _cutsceneTextDone = false;
@@ -598,9 +636,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildIntroCutscene() {
-    final isAccidentBeat = _introBeat == 2;
-    final isFinalBeat = _introBeat == _introLines.length - 1;
-    final bgColor = isAccidentBeat ? OmoriColors.ink : OmoriColors.whiteSpace;
+    final beat = _introBeats[_introBeat];
+    final isAccidentBeat = beat.kind == _IntroBeatKind.accident;
+    final isParentsMeetBeat = beat.kind == _IntroBeatKind.parentsMeet;
+    final isFinalBeat = beat.kind == _IntroBeatKind.rebirth;
+    final bgColor = isAccidentBeat
+        ? OmoriColors.ink
+        : (isParentsMeetBeat ? OmoriColors.warmPaper : OmoriColors.whiteSpace);
     final textColor = isAccidentBeat ? OmoriColors.paper : OmoriColors.ink;
 
     return AnimatedContainer(
@@ -615,7 +657,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             backgroundColor: Colors.transparent,
             body: SpaceParticlesBackground(
               darkMode: isAccidentBeat,
-              pastelMode: isFinalBeat,
+              pastelMode: isParentsMeetBeat || isFinalBeat,
               child: SafeArea(
                 child: Center(
                   child: ConstrainedBox(
@@ -634,11 +676,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             else
                               const SizedBox(height: 48),
                             const Spacer(),
-                            if (isAccidentBeat) ...[
-                              const SketchImageFrame(
-                                assetPath: 'assets/images/crosswalk_rain.jpg',
-                                borderColor: OmoriColors.redAccent,
-                                showShadow: false,
+                            if (beat.caption != null) ...[
+                              Text(
+                                beat.caption!,
+                                textAlign: TextAlign.center,
+                                style: OmoriTheme.pixel(
+                                  size: 17,
+                                  color: OmoriColors.dreamIndigo,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+                            if (beat.imageAsset != null) ...[
+                              SketchImageFrame(
+                                assetPath: beat.imageAsset!,
+                                borderColor: isAccidentBeat
+                                    ? OmoriColors.redAccent
+                                    : OmoriColors.ink,
+                                showShadow: !isAccidentBeat,
                               ),
                               const SizedBox(height: 22),
                             ] else if (isFinalBeat) ...[
@@ -650,8 +705,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               const SizedBox(height: 22),
                             ],
                             TypewriterText(
-                              key: ValueKey(_introBeat),
-                              text: _introLines[_introBeat],
+                              key: ValueKey('intro_text_$_introBeat'),
+                              text: beat.text,
                               textAlign: TextAlign.center,
                               style: OmoriTheme.hand(
                                 size: 20,
@@ -701,6 +756,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     );
   }
+}
+
+enum _IntroBeatKind { whiteSpace, accident, parentsMeet, rebirth }
+
+class _IntroBeat {
+  final _IntroBeatKind kind;
+  final String text;
+  final String? caption;
+  final String? imageAsset;
+
+  const _IntroBeat({
+    required this.kind,
+    required this.text,
+    this.caption,
+    this.imageAsset,
+  });
 }
 
 /// Radial blue explosion from White Space symbolizing being reborn.
