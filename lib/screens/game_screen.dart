@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
+import '../data/scenario_seed.dart';
 import '../models/models.dart';
+import '../models/pronouns.dart';
 import '../services/ai_service.dart';
 import '../services/gameplay_music.dart';
 import '../services/sound_service.dart';
 import '../theme/omori_theme.dart';
+import '../widgets/life_stage_choice_stage.dart';
+import '../widgets/message_choice_stage.dart';
 import '../widgets/sketchy_widgets.dart';
 import 'ending_screen.dart';
 import 'live_roadmap_screen.dart';
@@ -35,7 +39,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   bool _loading = true;
   bool _submitting = false;
-  bool _showStats = false; // Collapsed by default
   bool _optionsOpen = false; // Options drop down
   bool _showCustomInput = false;
   bool _stageTextDone = false;
@@ -89,8 +92,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final player = await db.getPlayer(session.playerId);
     if (player == null) return;
 
-    final scenarios = await db.getScenariosForTargetAge(session.targetAge);
-    final decisions = await db.getDecisionsForSession(widget.sessionId);
+    final pronouns = Pronouns.fromSex(player.sex);
+    final scenarios = [
+      for (final scenario in await db.getScenariosForTargetAge(
+        session.targetAge,
+      ))
+        _shuffleChoices(scenarioWithPronouns(scenario, pronouns)),
+    ];
+    final decisions = [
+      for (final item in await db.getDecisionsForSession(widget.sessionId))
+        DecisionWithDetails(
+          decision: item.decision,
+          scenario: scenarioWithPronouns(item.scenario, pronouns),
+          analysis: item.analysis,
+        ),
+    ];
     final ages = _computeMilestoneAges(scenarios, session.targetAge);
 
     if (!mounted) return;
@@ -109,6 +125,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       _syncMusic();
     }
   }
+
+  /// Mixes up the replies so no position always means the same approach.
+  Scenario _shuffleChoices(Scenario scenario) => Scenario(
+    scenarioId: scenario.scenarioId,
+    title: scenario.title,
+    description: scenario.description,
+    ageStage: scenario.ageStage,
+    theme: scenario.theme,
+    minAge: scenario.minAge,
+    maxAge: scenario.maxAge,
+    presetChoices: [...scenario.presetChoices]..shuffle(),
+  );
 
   List<int> _computeMilestoneAges(List<Scenario> scenarios, int targetAge) {
     final ages = <int>[];
@@ -303,158 +331,171 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final session = _session!;
     final currentAge = _displayAge();
     final currentMood = _currentMood();
-    final screenWidth = MediaQuery.of(context).size.width;
-    final leftReserve = screenWidth >= 640 ? screenWidth * 0.25 : 0.0;
+    final media = MediaQuery.of(context);
+    final leftReserve = WindowSceneBackground.characterColumnWidth(
+      media.size.width - media.padding.horizontal,
+    );
+    final hud = _CharacterHud(
+      age: currentAge,
+      mood: currentMood,
+      session: session,
+    );
+    final scenario =
+        !_submitting && _activeReactionBeat == null && _hasMoreScenarios
+        ? _scenarios[_nextScenarioIndex]
+        : null;
+    final showMessages =
+        scenario != null &&
+        (scenario.ageStage == 'Pre-Teen' || scenario.ageStage == 'Teenager');
+    final stageKind = scenario == null
+        ? null
+        : lifeStageChoiceKindFor(scenario);
+    final dimScene =
+        showMessages || stageKind == LifeStageChoiceKind.phoneCall;
+    final toolbarInk = dimScene ? const Color(0xFFF4F8FF) : OmoriColors.ink;
+    // No left column for the character, so it shares a header with the stats.
+    final compact = leftReserve == 0;
 
     return Scaffold(
       backgroundColor: OmoriColors.whiteSpace,
       body: WindowSceneBackground(
         age: currentAge,
         mood: currentMood,
+        dimmed: dimScene,
+        characterHud: leftReserve > 0 ? hud : null,
         child: SafeArea(
           child: Padding(
             padding: EdgeInsets.only(left: leftReserve),
             child: Column(
               children: [
-                // --- BORDERLESS TOP BAR (AGE + COLLAPSED ICON STATS + CLOSE) ---
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
-                  child: Column(
+                  padding: const EdgeInsets.only(top: 4, right: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: OmoriColors.paper.withValues(alpha: 0.72),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'age $currentAge · $currentMood',
-                              style: OmoriTheme.hand(
-                                size: 17,
-                                weight: FontWeight.w600,
-                                color: OmoriColors.ink,
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          IconButton(
-                            tooltip: 'Decision roadmap',
-                            icon: const Icon(
-                              Icons.map_outlined,
-                              color: OmoriColors.ink,
-                              size: 20,
-                            ),
-                            onPressed: _openRoadmap,
-                          ),
-                          IconButton(
-                            tooltip: _showStats ? 'Hide stats' : 'Show stats',
-                            icon: Icon(
-                              _showStats
-                                  ? Icons.expand_less_rounded
-                                  : Icons.auto_awesome_outlined,
-                              color: OmoriColors.ink,
-                              size: 20,
-                            ),
-                            onPressed: SoundService.withUiSound(
-                              UiSound.select,
-                              () => setState(() => _showStats = !_showStats),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Leave',
-                            icon: const Icon(
-                              Icons.close_rounded,
-                              color: OmoriColors.ink,
-                              size: 20,
-                            ),
-                            onPressed: SoundService.withUiSound(
-                              UiSound.back,
-                              _leaveGame,
-                            ),
-                          ),
-                        ],
+                      IconButton(
+                        tooltip: 'Life Board',
+                        icon: Icon(
+                          Icons.route_outlined,
+                          color: toolbarInk,
+                          size: 20,
+                        ),
+                        onPressed: _openRoadmap,
                       ),
-                      AnimatedCrossFade(
-                        duration: const Duration(milliseconds: 420),
-                        firstCurve: Curves.easeInOutSine,
-                        secondCurve: Curves.easeInOutSine,
-                        crossFadeState: _showStats
-                            ? CrossFadeState.showSecond
-                            : CrossFadeState.showFirst,
-                        firstChild: const SizedBox.shrink(),
-                        secondChild: Padding(
-                          padding: const EdgeInsets.only(top: 6, bottom: 8),
-                          child: _IconStatsRow(
-                            happiness: session.happiness,
-                            health: session.health,
-                            smarts: session.smarts,
-                            ambition: session.ambition,
-                          ),
+                      IconButton(
+                        tooltip: 'Leave',
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: toolbarInk,
+                          size: 20,
+                        ),
+                        onPressed: SoundService.withUiSound(
+                          UiSound.back,
+                          _leaveGame,
                         ),
                       ),
                     ],
                   ),
                 ),
+                if (compact)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: _CompactHeader(
+                      age: currentAge,
+                      mood: currentMood,
+                      hud: hud,
+                    ),
+                  ),
 
-                // --- CENTERED SCENARIO ALONE IN THE MIDDLE + DROPDOWN OPTIONS ---
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 30,
-                        vertical: 24,
+                if (showMessages)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: MessageChoiceStage(
+                            key: ValueKey(scenario.scenarioId),
+                            scenario: scenario,
+                            contactName: _player!.name,
+                            onSubmit: _submitDecision,
+                          ),
+                        ),
                       ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 480),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 580),
-                          switchInCurve: Curves.easeInOutSine,
-                          switchOutCurve: Curves.easeInOutSine,
-                          child: _submitting
-                              ? Center(
-                                  key: const ValueKey('stage_submitting'),
-                                  child: Text(
-                                    '...',
+                    ),
+                  )
+                else
+                  Expanded(
+                    // Replies append below a scene, so those stay top-anchored.
+                    child: Align(
+                      alignment: stageKind == null
+                          ? Alignment.center
+                          : Alignment.topCenter,
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: stageKind == null ? 30 : 12,
+                          vertical: stageKind != null
+                              ? 8
+                              : (compact ? 4 : 24),
+                        ),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 580),
+                            switchInCurve: Curves.easeInOutSine,
+                            switchOutCurve: Curves.easeInOutSine,
+                            child: _submitting
+                                ? Center(
+                                    key: const ValueKey('stage_submitting'),
+                                    child: Text(
+                                      '...',
+                                      style: OmoriTheme.hand(
+                                        size: 26,
+                                        color: OmoriColors.mutedInk,
+                                      ),
+                                    ),
+                                  )
+                                : _activeReactionBeat != null
+                                ? KeyedSubtree(
+                                    key: ValueKey(
+                                      'stage_reaction_${_activeReactionBeat!.decision.decisionId}',
+                                    ),
+                                    child: _buildReactionBeat(
+                                      _activeReactionBeat!,
+                                    ),
+                                  )
+                                : _hasMoreScenarios
+                                ? KeyedSubtree(
+                                    key: ValueKey(
+                                      'stage_scenario_${_scenarios[_nextScenarioIndex].scenarioId}',
+                                    ),
+                                    child: stageKind == null
+                                        ? _buildScenarioStage(
+                                            _scenarios[_nextScenarioIndex],
+                                          )
+                                        : LifeStageChoiceStage(
+                                            kind: stageKind,
+                                            scenario:
+                                                _scenarios[_nextScenarioIndex],
+                                            contactName: _player!.name,
+                                            onSubmit: _submitDecision,
+                                          ),
+                                  )
+                                : Text(
+                                    key: const ValueKey('stage_done'),
+                                    'Age ${session.targetAge} arrives.\nThe sky turns gray with rain...',
+                                    textAlign: TextAlign.center,
                                     style: OmoriTheme.hand(
-                                      size: 26,
-                                      color: OmoriColors.mutedInk,
+                                      size: 21,
+                                      height: 1.5,
                                     ),
                                   ),
-                                )
-                              : _activeReactionBeat != null
-                              ? KeyedSubtree(
-                                  key: ValueKey(
-                                    'stage_reaction_${_activeReactionBeat!.decision.decisionId}',
-                                  ),
-                                  child: _buildReactionBeat(
-                                    _activeReactionBeat!,
-                                  ),
-                                )
-                              : _hasMoreScenarios
-                              ? KeyedSubtree(
-                                  key: ValueKey(
-                                    'stage_scenario_${_scenarios[_nextScenarioIndex].scenarioId}',
-                                  ),
-                                  child: _buildScenarioStage(
-                                    _scenarios[_nextScenarioIndex],
-                                  ),
-                                )
-                              : Text(
-                                  key: const ValueKey('stage_done'),
-                                  'Age ${session.targetAge} arrives.\nThe sky turns gray with rain...',
-                                  textAlign: TextAlign.center,
-                                  style: OmoriTheme.hand(size: 21, height: 1.5),
-                                ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -543,14 +584,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             padding: const EdgeInsets.only(top: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final choice in scenario.presetChoices) ...[
-                  _SoftChoiceTile(
-                    label: choice,
-                    onTap: () => _submitDecision(choice),
+              // Cascades each time the dropdown is opened.
+              children: cascade(visible: _optionsOpen, [
+                for (final choice in scenario.presetChoices)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _SoftChoiceTile(
+                      label: choice,
+                      onTap: () => _submitDecision(choice),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                ],
                 if (!_showCustomInput)
                   Center(
                     child: TextButton(
@@ -631,7 +674,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-              ],
+              ]),
             ),
           ),
         ),
@@ -679,80 +722,167 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 }
 
-class _IconStatsRow extends StatelessWidget {
-  final int happiness;
-  final int health;
-  final int smarts;
-  final int ambition;
+/// Narrow layout: the full-body character, then the age and stats beside it.
+class _CompactHeader extends StatelessWidget {
+  final int age;
+  final String mood;
+  final Widget hud;
 
-  const _IconStatsRow({
-    required this.happiness,
-    required this.health,
-    required this.smarts,
-    required this.ambition,
+  const _CompactHeader({
+    required this.age,
+    required this.mood,
+    required this.hud,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final characterWidth = constraints.maxWidth * 0.34;
+            return Stack(
+              children: [
+                // The stats set the height; the character matches it.
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: characterWidth,
+                  child: StandingCharacter(age: age, mood: mood),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(left: characterWidth + 8),
+                  child: hud,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _CharacterHud extends StatelessWidget {
+  final int age;
+  final String mood;
+  final GameSession session;
+
+  const _CharacterHud({
+    required this.age,
+    required this.mood,
+    required this.session,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const paper = Color(0xEFF8FAFD);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _StatIconItem(
-          icon: Icons.sentiment_satisfied_alt_rounded,
-          value: happiness,
-          color: const Color(0xFFD99B26),
-          tooltip: 'Happiness',
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: paper,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            'age $age · $mood',
+            textAlign: TextAlign.center,
+            style: OmoriTheme.hand(size: 17, weight: FontWeight.w600),
+          ),
         ),
-        _StatIconItem(
-          icon: Icons.favorite_border_rounded,
-          value: health,
-          color: const Color(0xFF4B9E5B),
-          tooltip: 'Health',
-        ),
-        _StatIconItem(
-          icon: Icons.auto_stories_outlined,
-          value: smarts,
-          color: OmoriColors.dreamIndigo,
-          tooltip: 'Smarts',
-        ),
-        _StatIconItem(
-          icon: Icons.local_fire_department_outlined,
-          value: ambition,
-          color: OmoriColors.redAccent,
-          tooltip: 'Ambition',
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
+          decoration: BoxDecoration(
+            color: paper,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _StatBar(
+                icon: Icons.sentiment_satisfied_alt_rounded,
+                label: 'Happiness',
+                value: session.happiness,
+                color: const Color(0xFFAD720A),
+              ),
+              _StatBar(
+                icon: Icons.favorite_border_rounded,
+                label: 'Health',
+                value: session.health,
+                color: const Color(0xFF32814A),
+              ),
+              _StatBar(
+                icon: Icons.auto_stories_outlined,
+                label: 'Smarts',
+                value: session.smarts,
+                color: OmoriColors.dreamIndigo,
+              ),
+              _StatBar(
+                icon: Icons.local_fire_department_outlined,
+                label: 'Ambition',
+                value: session.ambition,
+                color: OmoriColors.redAccent,
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _StatIconItem extends StatelessWidget {
+class _StatBar extends StatelessWidget {
   final IconData icon;
+  final String label;
   final int value;
   final Color color;
-  final String tooltip;
 
-  const _StatIconItem({
+  const _StatBar({
     required this.icon,
+    required this.label,
     required this.value,
     required this.color,
-    required this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: '$tooltip: $value%',
+    final score = value.clamp(0, 100);
+    final textStyle = OmoriTheme.hand(size: 13, height: 1.25);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 19, color: color),
-          const SizedBox(width: 4),
-          Text(
-            '$value',
-            style: OmoriTheme.hand(
-              size: 16,
-              color: OmoriColors.mutedInk,
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              children: [
+                ExcludeSemantics(
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(label, style: textStyle)),
+                      Text('$score', style: textStyle),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 2),
+                LinearProgressIndicator(
+                  value: score / 100,
+                  minHeight: 5,
+                  color: color,
+                  backgroundColor: color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(4),
+                  stopIndicatorRadius: 0,
+                  trackGap: 0,
+                  semanticsLabel: label,
+                ),
+              ],
             ),
           ),
         ],

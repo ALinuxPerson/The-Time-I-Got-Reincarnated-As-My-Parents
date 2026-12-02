@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
 import '../models/models.dart';
+import '../models/pronouns.dart';
 import '../services/ai_service.dart';
 import '../services/sound_service.dart';
 import '../theme/omori_theme.dart';
@@ -22,6 +23,7 @@ class _EndingScreenState extends State<EndingScreen> {
 
   FullRoadmapView? _roadmapView;
   bool _loading = true;
+  Pronouns? _pronouns; // Known once the player has loaded.
   int _beat = 0; // 0 = who they became, 1 = mirrored death, 2 = moral lesson
   bool _beatTextDone = false;
 
@@ -47,6 +49,8 @@ class _EndingScreenState extends State<EndingScreen> {
     if (session == null) return;
     final player = await db.getPlayer(session.playerId);
     if (player == null) return;
+    if (!mounted) return;
+    setState(() => _pronouns = Pronouns.fromSex(player.sex));
     final decisions = await db.getDecisionsForSession(widget.sessionId);
 
     final result = await _aiService.generateStoryRoadmap(
@@ -123,14 +127,15 @@ class _EndingScreenState extends State<EndingScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text(
-                    'Gathering all the years you raised them...',
-                    textAlign: TextAlign.center,
-                    style: OmoriTheme.hand(
-                      size: 19,
-                      color: OmoriColors.mutedInk,
+                  if (_pronouns case final pronouns?)
+                    Text(
+                      'Gathering all the years you raised ${pronouns.object}...',
+                      textAlign: TextAlign.center,
+                      style: OmoriTheme.hand(
+                        size: 19,
+                        color: OmoriColors.mutedInk,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -250,7 +255,7 @@ class _EndingScreenState extends State<EndingScreen> {
                   delay: const Duration(milliseconds: 220),
                   child: SketchButton(
                     label: isMoralBeat
-                        ? 'Open Memory Timeline'
+                        ? 'Open Life Board'
                         : 'Continue',
                     inverted: !isDeathBeat,
                     accentColor: isDeathBeat

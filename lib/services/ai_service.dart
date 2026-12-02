@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/models.dart';
+import '../models/pronouns.dart';
 
 class DecisionAnalysisResult {
   final String childReaction;
@@ -86,6 +87,7 @@ They were reincarnated as their own parents and are raising "${player.name}"$sex
 
 Current milestone:
 - Child age: $ageAtDecision (${scenario.ageStage})
+- Child pronouns: ${_pronounRule(player)}
 - Theme: ${scenario.theme}
 - Scenario: ${scenario.title} — ${scenario.description}
 - Parent's decision: "$choiceText"
@@ -163,6 +165,8 @@ You are the narrative engine of an OMORI-inspired game: "The Time I Got Reincarn
 The player died at age $targetAge wishing they had become: "${player.dreamSelfSummary}".
 They reincarnated as their own parents and raised "${player.name}"$sexContext from birth up to age $targetAge.
 
+Child pronouns: ${_pronounRule(player)}
+
 Full parenting timeline:
 $timelineText
 
@@ -235,6 +239,12 @@ Return STRICT JSON with this exact schema:
     );
   }
 
+  String _pronounRule(Player player) {
+    final pronouns = Pronouns.fromSex(player.sex);
+    return 'refer to ${player.name} only as '
+        '${pronouns.subject}/${pronouns.object}/${pronouns.possessive}.';
+  }
+
   Future<Map<String, dynamic>> _callGeminiJson(String prompt) async {
     final uri = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -300,9 +310,11 @@ Return STRICT JSON with this exact schema:
     required int ageAtDecision,
   }) {
     final lower = choiceText.toLowerCase();
+    final pronouns = Pronouns.fromSex(player.sex);
+    final Pronouns(:subject, :object, :possessive) = pronouns;
 
     final isWarm = RegExp(
-      r'hug|hold|rock|listen|warm|love|apolog|celebrate|star|admire|proud|support|soup|towel|honest|talk|sit beside|fruit|back their|come home|courage',
+      r'hug|hold|rock|listen|warm|love|apolog|celebrate|star|admire|proud|support|soup|towel|honest|talk|sit beside|fruit|back (their|his|her)|come home|courage',
     ).hasMatch(lower);
     final isStrict = RegExp(
       r'strict|ground|confiscat|tutor|scrub|discipline|firm|rules|practical|push hard|explode|snap|insist|guilt',
@@ -320,9 +332,9 @@ Return STRICT JSON with this exact schema:
     if (isWarm && !isStrict) {
       return DecisionAnalysisResult(
         childReaction:
-            'At age $ageAtDecision, ${player.name} exhales slowly and looks up at you — the tightness in their shoulders fades, even if only for tonight.',
+            'At age $ageAtDecision, ${player.name} exhales slowly and looks up at you — the tightness in $possessive shoulders fades, even if only for tonight.',
         interpretation:
-            'You chose presence over perfection during "${scenario.title}". Warmth builds a safe harbor for ${player.name}, though shelter alone cannot always toughen them for the world outside.',
+            'You chose presence over perfection during "${scenario.title}". Warmth builds a safe harbor for ${player.name}, though shelter alone cannot always toughen $object for the world outside.',
         mood: 'happy',
         happinessDelta: 10,
         healthDelta: isRestOrCare ? 8 : 4,
@@ -334,9 +346,9 @@ Return STRICT JSON with this exact schema:
     if (isStrict) {
       return DecisionAnalysisResult(
         childReaction:
-            '${player.name} lowers their eyes and nods stiffly. They obey, though something small and unspoken retreats behind their expression.',
+            '${player.name} lowers $possessive eyes and nods stiffly. ${pronouns.fill('{They} {obey|obeys}')}, though something small and unspoken retreats behind $possessive expression.',
         interpretation:
-            'In "${scenario.title}", fear for their future guided your hand toward discipline. Structure can forge capability toward "${player.dreamSelfSummary}", yet it often leaves a quiet distance between parent and child.',
+            'In "${scenario.title}", fear for $possessive future guided your hand toward discipline. Structure can forge capability toward "${player.dreamSelfSummary}", yet it often leaves a quiet distance between parent and child.',
         mood: 'anxious',
         happinessDelta: -8,
         healthDelta: -4,
@@ -348,9 +360,9 @@ Return STRICT JSON with this exact schema:
     if (isDistant) {
       return DecisionAnalysisResult(
         childReaction:
-            '${player.name} lingers for a second as if waiting for one more word, then turns quietly back to their own world.',
+            '${player.name} lingers for a second as if waiting for one more word, then turns quietly back to $possessive own world.',
         interpretation:
-            'Giving space during "${scenario.title}" spared them suffocation, teaching self-reliance — though in the silence, ${player.name} sometimes wondered whether you noticed how much they needed you.',
+            'Giving space during "${scenario.title}" spared $object suffocation, teaching self-reliance — though in the silence, ${player.name} sometimes wondered whether you noticed how much $subject needed you.',
         mood: 'quiet',
         happinessDelta: -3,
         healthDelta: isRestOrCare ? 5 : -2,
@@ -400,12 +412,14 @@ Return STRICT JSON with this exact schema:
     final dreamAchieved =
         warmRatio >= 0.45 && strictRatio <= 0.4 && (warmCount + balancedCount) >= (total * 0.6);
 
+    final pronouns = Pronouns.fromSex(player.sex);
+
     final endingType =
         dreamAchieved ? 'dream_achieved' : 'dream_not_achieved';
 
     final generatedStory = dreamAchieved
-        ? 'By age $targetAge, ${player.name} had grown into the very person you once ached to be — "${player.dreamSelfSummary}". Every late-night worry, every quiet sacrifice, and every imperfect hug had braided together into a life they were genuinely proud to stand inside. And yet, on an ordinary rainy evening, the crosswalk light flickered just the same.'
-        : 'By age $targetAge, ${player.name} had not become "${player.dreamSelfSummary}". Even with your memories of the future, every protective rule cost a little courage, and every gentle mercy left an unguarded edge. They grew into someone real, flawed, and still figuring it out — right up until the rain began to fall on that familiar crosswalk.';
+        ? 'By age $targetAge, ${player.name} had grown into the very person you once ached to be — "${player.dreamSelfSummary}". Every late-night worry, every quiet sacrifice, and every imperfect hug had braided together into a life ${pronouns.fill('{they} {were|was}')} genuinely proud to stand inside. And yet, on an ordinary rainy evening, the crosswalk light flickered just the same.'
+        : 'By age $targetAge, ${player.name} had not become "${player.dreamSelfSummary}". Even with your memories of the future, every protective rule cost a little courage, and every gentle mercy left an unguarded edge. ${pronouns.fill('{They}')} grew into someone real, flawed, and still figuring it out — right up until the rain began to fall on that familiar crosswalk.';
 
     final moralReflection = dreamAchieved
         ? 'Even knowing how it all ends, you didn’t let fear steal the years in between. You couldn’t stop the rain at the crosswalk — but you proved that a life lived fully is never wasted, no matter how soon the light turns.'

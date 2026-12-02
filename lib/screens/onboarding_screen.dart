@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
 import '../services/sound_service.dart';
+import '../models/pronouns.dart';
 import '../theme/omori_theme.dart';
 import '../widgets/sketchy_widgets.dart';
 import 'game_screen.dart';
@@ -59,6 +61,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _saving = false;
   int? _createdSessionId;
   int _introBeat = -1; // -1 = wizard, 0..6 = intro & parents-meet cutscene
+  Timer? _crashTimer; // Pending while the accident text leads up to it.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onHide: SoundService.stopRain,
+    onShow: _syncRain,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // Start listening now rather than on first use.
+  }
 
   String get _playerName => _nameController.text.trim();
   int get _playerAge => int.tryParse(_ageController.text.trim()) ?? 21;
@@ -66,6 +79,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    if (_introBeat >= 0) {
+      _silenceCrash();
+      SoundService.stopRain();
+    }
     _nameController.dispose();
     _ageController.dispose();
     _dreamController.dispose();
@@ -177,6 +195,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _cutsceneTextDone = false;
       _introBeat = 0;
     });
+    _syncRain();
+  }
+
+  /// It rains from the crosswalk until the timeline rewinds.
+  void _syncRain() {
+    if (_introBeat < 0) return;
+    final raining = switch (_introBeats[_introBeat].kind) {
+      _IntroBeatKind.whiteSpace || _IntroBeatKind.accident => true,
+      _ => false,
+    };
+    raining ? SoundService.startRain() : SoundService.stopRain();
   }
 
   List<_IntroBeat> get _introBeats => [
@@ -224,13 +253,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
+  /// Times the crash so the screech starts as the tires are typed out.
+  void _cueCrash(_IntroBeat beat) {
+    if (beat.kind != _IntroBeatKind.accident) return;
+    final lead = TypewriterText.defaultCharDelay * beat.text.indexOf('Tires');
+    _crashTimer = Timer(lead, _soundCrash);
+  }
+
+  /// Plays a still-pending crash now, so skipping the text doesn't delay it.
+  void _soundCrash() {
+    if (_crashTimer == null) return;
+    _crashTimer!.cancel();
+    _crashTimer = null;
+    SoundService.playCrash();
+  }
+
+  void _silenceCrash() {
+    _crashTimer?.cancel();
+    _crashTimer = null;
+    SoundService.stopCrash();
+  }
+
   void _advanceBeat() {
+    _silenceCrash();
     if (_introBeat < _introBeats.length - 1) {
       SoundService.playUi(UiSound.advance);
       setState(() {
         _cutsceneTextDone = false;
         _introBeat++;
       });
+      _syncRain();
+      _cueCrash(_introBeats[_introBeat]);
     } else if (_createdSessionId != null) {
       SoundService.playUi(UiSound.confirm);
       Navigator.pushReplacement(
@@ -721,6 +774,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               ),
                               onCompleted: () {
                                 if (mounted) {
+                                  _soundCrash();
                                   setState(() => _cutsceneTextDone = true);
                                 }
                               },
@@ -733,7 +787,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 onPressed: _advanceBeat,
                                 child: Text(
                                   isFinalBeat
-                                      ? 'hold them close →'
+                                      ? 'hold ${Pronouns.fromSex(_selectedSex ?? '').object} close →'
                                       : 'continue →',
                                   style: OmoriTheme.hand(
                                     size: 20,

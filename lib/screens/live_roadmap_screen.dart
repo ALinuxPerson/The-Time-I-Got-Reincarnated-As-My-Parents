@@ -8,14 +8,21 @@ import '../services/sound_service.dart';
 import '../theme/omori_theme.dart';
 import '../widgets/sketchy_widgets.dart';
 
-/// Simplified Road-to-Empress-inspired horizontal story map in OMORI x Stardew style.
-/// Accessible anytime during a run via the map icon.
-class LiveRoadmapScreen extends StatefulWidget {
+/// The interactive Life Board, for the current run or a finished one.
+class LiveRoadmapScreen extends StatelessWidget {
   final Player player;
   final GameSession session;
   final List<Scenario> scenarios;
   final List<int> milestoneAges;
   final List<DecisionWithDetails> decisions;
+
+  /// How a finished life turned out; null while it is still being lived.
+  final StoryRoadmap? ending;
+
+  /// What each moment led to, keyed by decision id.
+  final Map<int, String> eventSummaries;
+
+  final Widget? footer;
 
   const LiveRoadmapScreen({
     super.key,
@@ -24,175 +31,13 @@ class LiveRoadmapScreen extends StatefulWidget {
     required this.scenarios,
     required this.milestoneAges,
     required this.decisions,
+    this.ending,
+    this.eventSummaries = const {},
+    this.footer,
   });
 
   @override
-  State<LiveRoadmapScreen> createState() => _LiveRoadmapScreenState();
-}
-
-enum _RoadmapStyle {
-  storyMap('Story Map'),
-  lifeBoard('Life Board'),
-  memoryJournal('Memory Journal');
-
-  const _RoadmapStyle(this.label);
-
-  final String label;
-}
-
-class _LiveRoadmapScreenState extends State<LiveRoadmapScreen> {
-  int? _selectedDecisionIndex;
-  _RoadmapStyle _style = _RoadmapStyle.storyMap;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.decisions.isNotEmpty) {
-      _selectedDecisionIndex = widget.decisions.length - 1;
-    }
-  }
-
-  void _previewDecision(int index) {
-    SoundService.playUi(UiSound.select);
-    setState(() => _selectedDecisionIndex = index);
-  }
-
-  String _portraitForStage(String ageStage, {String mood = 'neutral'}) =>
-      characterPortraitAssetForStage(ageStage, mood);
-
-  @override
   Widget build(BuildContext context) {
-    final totalSteps = widget.scenarios.length;
-    final completedCount = widget.decisions.length;
-
-    const double stepSpacing = 250;
-    const double startX = 110;
-    const double centerY = 230;
-    const double canvasHeight = 460;
-    final double canvasWidth = startX + (totalSteps + 1) * stepSpacing + 180;
-
-    final cards = <_MilestoneCardNode>[];
-    final dots = <_BranchDotNode>[];
-    final paths = <_FlowPath>[];
-
-    // 1. Birth origin card
-    final birthPos = const Offset(startX, centerY);
-    cards.add(
-      _MilestoneCardNode(
-        id: 'birth',
-        center: birthPos,
-        title: 'Birth',
-        subtitle: 'age 0',
-        assetPath: characterPortraitAssetForStage('Infancy', 'neutral'),
-        state: _CardState.completed,
-      ),
-    );
-
-    Offset prevPos = birthPos;
-
-    // 2. Flowing milestones + Road-to-Empress decision dots & unchosen branches
-    for (int i = 0; i < totalSteps; i++) {
-      final scenario = widget.scenarios[i];
-      final age = i < widget.milestoneAges.length
-          ? widget.milestoneAges[i]
-          : scenario.minAge;
-      final isDone = i < completedCount;
-      final isCurrent = i == completedCount;
-      final portraitMood = isDone && i < widget.decisions.length
-          ? widget.decisions[i].analysis?.mood ?? 'neutral'
-          : 'neutral';
-
-      final x = startX + (i + 1) * stepSpacing;
-      final yOffset = (i % 2 == 0) ? -48.0 : 48.0;
-      final cardPos = Offset(x, centerY + yOffset);
-
-      // Midpoint decision dot along the active path
-      final midX = (prevPos.dx + cardPos.dx) / 2;
-      final activeDotPos = Offset(midX, cardPos.dy);
-
-      paths.add(
-        _FlowPath(
-          from: prevPos,
-          to: cardPos,
-          active: isDone || isCurrent,
-        ),
-      );
-
-      if (isDone) {
-        dots.add(
-          _BranchDotNode(
-            center: activeDotPos,
-            filled: true,
-            decisionIndex: i,
-          ),
-        );
-
-        // Two subtle unchosen sibling branch threads trailing off with hollow dots
-        final altDir = yOffset < 0 ? 1.0 : -1.0;
-        final altEnd1 = Offset(midX + 46, prevPos.dy + altDir * 86);
-        final altEnd2 = Offset(midX + 18, prevPos.dy + altDir * 124);
-
-        paths.add(_FlowPath(from: prevPos, to: altEnd1, active: false));
-        dots.add(_BranchDotNode(center: altEnd1, filled: false));
-
-        paths.add(_FlowPath(from: prevPos, to: altEnd2, active: false));
-        dots.add(_BranchDotNode(center: altEnd2, filled: false));
-      } else if (isCurrent) {
-        dots.add(
-          _BranchDotNode(
-            center: activeDotPos,
-            filled: false,
-            highlighted: true,
-          ),
-        );
-      }
-
-      cards.add(
-        _MilestoneCardNode(
-          id: 'step_$i',
-          center: cardPos,
-          title: isDone || isCurrent ? scenario.title : '???',
-          subtitle: 'age $age',
-          assetPath: _portraitForStage(scenario.ageStage, mood: portraitMood),
-          state: isDone
-              ? _CardState.completed
-              : (isCurrent ? _CardState.current : _CardState.locked),
-          decisionIndex: isDone ? i : null,
-        ),
-      );
-
-      prevPos = cardPos;
-    }
-
-    // 3. Final Crosswalk / Target Age card
-    final endX = startX + (totalSteps + 1) * stepSpacing;
-    final endPos = Offset(endX, centerY);
-    paths.add(
-      _FlowPath(
-        from: prevPos,
-        to: endPos,
-        active: completedCount >= totalSteps,
-      ),
-    );
-    cards.add(
-      _MilestoneCardNode(
-        id: 'ending',
-        center: endPos,
-        title: 'The Rain',
-        subtitle: 'age ${widget.session.targetAge}',
-        assetPath: 'assets/images/crosswalk_rain.jpg',
-        state: completedCount >= totalSteps
-            ? _CardState.completed
-            : _CardState.endingLocked,
-      ),
-    );
-
-    final selectedDecision =
-        (_selectedDecisionIndex != null &&
-            _selectedDecisionIndex! < widget.decisions.length)
-        ? widget.decisions[_selectedDecisionIndex!]
-        : null;
-
     return Scaffold(
       backgroundColor: OmoriColors.whiteSpace,
       body: SafeArea(
@@ -200,583 +45,47 @@ class _LiveRoadmapScreenState extends State<LiveRoadmapScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 12, 12, 4),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 550;
-                  final toggle = _RoadmapStyleToggle(
-                    style: _style,
-                    onChanged: (next) => setState(() => _style = next),
-                  );
-                  final header = Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${widget.player.name}’s path',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: OmoriTheme.hand(
-                            size: 20,
-                            color: OmoriColors.mutedInk,
-                          ),
-                        ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${player.name}’s Life Board',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OmoriTheme.hand(
+                        size: 20,
+                        color: OmoriColors.mutedInk,
                       ),
-                      if (!compact) Flexible(flex: 2, child: toggle),
-                      IconButton(
-                        tooltip: 'Close roadmap',
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          color: OmoriColors.mutedInk,
-                          size: 20,
-                        ),
-                        onPressed: SoundService.withUiSound(
-                          UiSound.back,
-                          () => Navigator.pop(context),
-                        ),
-                      ),
-                    ],
-                  );
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [header, if (compact) toggle],
-                  );
-                },
-              ),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 320),
-                switchInCurve: Curves.easeInOutSine,
-                switchOutCurve: Curves.easeInOutSine,
-                child: _style == _RoadmapStyle.storyMap
-                    ? InteractiveViewer(
-                        key: const ValueKey('roadmap_story_map'),
-                        constrained: false,
-                        boundaryMargin: const EdgeInsets.all(100),
-                        minScale: 0.6,
-                        maxScale: 1.8,
-                        child: SizedBox(
-                          width: canvasWidth,
-                          height: canvasHeight,
-                          child: Stack(
-                            children: [
-                              // Soft floating stardust + curved branching threads
-                              Positioned.fill(
-                                child: CustomPaint(
-                                  painter: _StoryMapPainter(paths: paths),
-                                ),
-                              ),
-
-                              // Small decision dots along the paths
-                              for (final dot in dots)
-                                Positioned(
-                                  left: dot.center.dx - 11,
-                                  top: dot.center.dy - 11,
-                                  width: 22,
-                                  height: 22,
-                                  child: GestureDetector(
-                                    onTap: dot.decisionIndex != null
-                                        ? () => _previewDecision(
-                                            dot.decisionIndex!,
-                                          )
-                                        : null,
-                                    child: Center(
-                                      child: Container(
-                                        width: dot.filled || dot.highlighted
-                                            ? 11
-                                            : 8,
-                                        height: dot.filled || dot.highlighted
-                                            ? 11
-                                            : 8,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: dot.filled
-                                              ? (dot.decisionIndex ==
-                                                        _selectedDecisionIndex
-                                                    ? OmoriColors.dreamIndigo
-                                                    : OmoriColors.ink)
-                                              : OmoriColors.whiteSpace,
-                                          border: Border.all(
-                                            color: dot.highlighted
-                                                ? OmoriColors.dreamIndigo
-                                                : (dot.filled
-                                                      ? OmoriColors.ink
-                                                      : OmoriColors.ink
-                                                            .withValues(
-                                                              alpha: 0.28,
-                                                            )),
-                                            width: 1.6,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                              // Illustrated milestone cards
-                              for (final card in cards)
-                                Positioned(
-                                  left: card.center.dx - 66,
-                                  top: card.center.dy - 50,
-                                  width: 132,
-                                  child: _MilestoneCardWidget(
-                                    node: card,
-                                    selected:
-                                        card.decisionIndex != null &&
-                                        card.decisionIndex ==
-                                            _selectedDecisionIndex,
-                                    onTap: card.decisionIndex != null
-                                        ? () => _previewDecision(
-                                            card.decisionIndex!,
-                                          )
-                                        : null,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : _style == _RoadmapStyle.lifeBoard
-                    ? _GameOfLifeBoardView(
-                        key: const ValueKey('roadmap_life_board'),
-                        player: widget.player,
-                        scenarios: widget.scenarios,
-                        milestoneAges: widget.milestoneAges,
-                        decisions: widget.decisions,
-                        targetAge: widget.session.targetAge,
-                        selectedDecisionIndex: _selectedDecisionIndex,
-                        onSelectDecision: (idx) =>
-                            setState(() => _selectedDecisionIndex = idx),
-                      )
-                    : _MemoryJournalView(
-                        key: const ValueKey('roadmap_memory_journal'),
-                        player: widget.player,
-                        decisions: widget.decisions,
-                        hasRemainingMilestones: completedCount < totalSteps,
-                      ),
-              ),
-            ),
-
-            // Soft borderless memory preview for the tapped node (Story Map only;
-            // Life Board opens a full detail popup when you tap any shape).
-            if (_style == _RoadmapStyle.storyMap)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: selectedDecision == null
-                      ? Text(
-                          'drag to pan • tap any memory card to revisit your choice',
-                          textAlign: TextAlign.center,
-                          style: OmoriTheme.hand(
-                            size: 16,
-                            color: OmoriColors.mutedInk,
-                          ),
-                        )
-                      : Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 15,
-                          ),
-                          decoration: BoxDecoration(
-                            color: OmoriColors.pastelLavender.withValues(
-                              alpha: 0.55,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'age ${selectedDecision.decision.ageAtDecision} — ${selectedDecision.scenario.title}',
-                                style: OmoriTheme.hand(
-                                  size: 19,
-                                  weight: FontWeight.w600,
-                                  color: OmoriColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                '“${selectedDecision.decision.choiceText}”',
-                                style: OmoriTheme.hand(
-                                  size: 17,
-                                  color: OmoriColors.dreamIndigo,
-                                ),
-                              ),
-                              if (selectedDecision.analysis != null) ...[
-                                const SizedBox(height: 5),
-                                Text(
-                                  selectedDecision.analysis!.childReaction,
-                                  style: OmoriTheme.hand(
-                                    size: 16,
-                                    color: OmoriColors.mutedInk,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-enum _CardState { completed, current, locked, endingLocked }
-
-class _MilestoneCardNode {
-  final String id;
-  final Offset center;
-  final String title;
-  final String subtitle;
-  final String assetPath;
-  final _CardState state;
-  final int? decisionIndex;
-
-  const _MilestoneCardNode({
-    required this.id,
-    required this.center,
-    required this.title,
-    required this.subtitle,
-    required this.assetPath,
-    required this.state,
-    this.decisionIndex,
-  });
-}
-
-class _BranchDotNode {
-  final Offset center;
-  final bool filled;
-  final bool highlighted;
-  final int? decisionIndex;
-
-  const _BranchDotNode({
-    required this.center,
-    required this.filled,
-    this.highlighted = false,
-    this.decisionIndex,
-  });
-}
-
-class _FlowPath {
-  final Offset from;
-  final Offset to;
-  final bool active;
-
-  const _FlowPath({
-    required this.from,
-    required this.to,
-    required this.active,
-  });
-}
-
-class _StoryMapPainter extends CustomPainter {
-  final List<_FlowPath> paths;
-
-  const _StoryMapPainter({required this.paths});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Subtle floating Headspace/Stardew dust motes
-    final rng = math.Random(42);
-    for (int i = 0; i < 36; i++) {
-      final dx = rng.nextDouble() * size.width;
-      final dy = rng.nextDouble() * size.height;
-      final r = 1.0 + rng.nextDouble() * 1.8;
-      canvas.drawCircle(
-        Offset(dx, dy),
-        r,
-        Paint()..color = OmoriColors.dreamIndigo.withValues(alpha: 0.12),
-      );
-    }
-
-    // Smooth curved horizontal step-bends (Road to Empress inspired, minimal)
-    for (final p in paths) {
-      final paint = Paint()
-        ..color = p.active
-            ? OmoriColors.ink.withValues(alpha: 0.55)
-            : OmoriColors.ink.withValues(alpha: 0.16)
-        ..strokeWidth = p.active ? 2.0 : 1.3
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-
-      final midX = p.from.dx + (p.to.dx - p.from.dx) * 0.45;
-      final curve = Path()
-        ..moveTo(p.from.dx, p.from.dy)
-        ..cubicTo(
-          midX,
-          p.from.dy,
-          midX,
-          p.to.dy,
-          p.to.dx,
-          p.to.dy,
-        );
-      canvas.drawPath(curve, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StoryMapPainter oldDelegate) =>
-      oldDelegate.paths != paths;
-}
-
-class _MilestoneCardWidget extends StatelessWidget {
-  final _MilestoneCardNode node;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _MilestoneCardWidget({
-    required this.node,
-    required this.selected,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isLocked = node.state == _CardState.locked;
-    final isEndingLocked = node.state == _CardState.endingLocked;
-    final isCurrent = node.state == _CardState.current;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Opacity(
-        opacity: isLocked ? 0.38 : (isEndingLocked ? 0.65 : 1.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 112,
-              height: 70,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: OmoriColors.warmPaper,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: selected
-                        ? OmoriColors.dreamIndigo.withValues(alpha: 0.28)
-                        : (isCurrent
-                              ? OmoriColors.dreamIndigo.withValues(alpha: 0.18)
-                              : Colors.black.withValues(alpha: 0.08)),
-                    blurRadius: selected ? 14 : 8,
-                    offset: const Offset(0, 3),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close Life Board',
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: OmoriColors.mutedInk,
+                      size: 20,
+                    ),
+                    onPressed: SoundService.withUiSound(
+                      UiSound.back,
+                      () => Navigator.pop(context),
+                    ),
                   ),
                 ],
               ),
-              child: isLocked
-                  ? Center(
-                      child: Text(
-                        '?',
-                        style: OmoriTheme.hand(
-                          size: 24,
-                          color: OmoriColors.mutedInk,
-                        ),
-                      ),
-                    )
-                  : ArtworkImage(
-                      assetPath: node.assetPath,
-                      fit: BoxFit.cover,
-                      fallbackBuilder: (_) => Container(
-                        color: OmoriColors.pastelLavender,
-                        alignment: Alignment.center,
-                        child: Text(
-                          node.subtitle,
-                          style: OmoriTheme.hand(
-                            size: 14,
-                            color: OmoriColors.mutedInk,
-                          ),
-                        ),
-                      ),
-                    ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              node.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: OmoriTheme.hand(
-                size: 15,
-                weight: selected || isCurrent
-                    ? FontWeight.w700
-                    : FontWeight.w500,
-                color: selected || isCurrent
-                    ? OmoriColors.dreamIndigo
-                    : (isEndingLocked
-                          ? OmoriColors.redAccent
-                          : OmoriColors.ink),
+            Expanded(
+              child: _GameOfLifeBoardView(
+                player: player,
+                scenarios: scenarios,
+                milestoneAges: milestoneAges,
+                decisions: decisions,
+                targetAge: session.targetAge,
+                session: session,
+                ending: ending,
+                eventSummaries: eventSummaries,
               ),
             ),
-            Text(
-              node.subtitle,
-              style: OmoriTheme.hand(
-                size: 13,
-                color: OmoriColors.mutedInk,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RoadmapStyleToggle extends StatelessWidget {
-  final _RoadmapStyle style;
-  final ValueChanged<_RoadmapStyle> onChanged;
-
-  const _RoadmapStyleToggle({required this.style, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: OmoriColors.pastelLavender.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Wrap(
-        spacing: 2,
-        runSpacing: 2,
-        children: [
-          for (final option in _RoadmapStyle.values)
-            _ToggleChip(
-              label: option.label,
-              active: style == option,
-              onTap: () {
-                if (style == option) return;
-                SoundService.playUi(UiSound.select);
-                onChanged(option);
-              },
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ToggleChip extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _ToggleChip({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(8));
-
-    return Semantics(
-      button: true,
-      selected: active,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            decoration: BoxDecoration(
-              color: active ? OmoriColors.dreamIndigo : Colors.transparent,
-              borderRadius: radius,
-            ),
-            child: Text(
-              label,
-              style: OmoriTheme.hand(
-                size: 14,
-                weight: FontWeight.w700,
-                color: active ? OmoriColors.paper : OmoriColors.mutedInk,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MemoryJournalView extends StatelessWidget {
-  final Player player;
-  final List<DecisionWithDetails> decisions;
-  final bool hasRemainingMilestones;
-
-  const _MemoryJournalView({
-    super.key,
-    required this.player,
-    required this.decisions,
-    required this.hasRemainingMilestones,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: ListView(
-          key: const PageStorageKey('memory_journal_scroll'),
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(player.name, style: OmoriTheme.hand(size: 28)),
-            const SizedBox(height: 8),
-            Text(player.dreamSelfSummary, style: OmoriTheme.hand()),
-            const SizedBox(height: 32),
-            if (decisions.isEmpty)
-              Text(
-                'Your first memory is still ahead.',
-                style: OmoriTheme.hand(color: OmoriColors.mutedInk),
-              ),
-            for (final entry in decisions) ...[
-              Text(
-                'AGE ${entry.decision.ageAtDecision} YEARS',
-                style: OmoriTheme.pixel(size: 16),
-              ),
-              const SizedBox(height: 8),
-              SketchBox(
-                showShadow: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.scenario.title,
-                      style: OmoriTheme.hand(size: 26),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(entry.decision.choiceText, style: OmoriTheme.hand()),
-                    if (entry.analysis case final analysis?) ...[
-                      const SizedBox(height: 12),
-                      Text(analysis.childReaction, style: OmoriTheme.hand()),
-                      const SizedBox(height: 12),
-                      Text(
-                        analysis.interpretation,
-                        style: OmoriTheme.hand(
-                          size: 16,
-                          color: OmoriColors.mutedInk,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-            if (decisions.isNotEmpty)
-              Text(
-                hasRemainingMilestones
-                    ? 'The rest is unwritten.'
-                    : 'All the years you remember.',
-                style: OmoriTheme.hand(size: 16, color: OmoriColors.mutedInk),
-              ),
+            ?footer,
           ],
         ),
       ),
@@ -793,18 +102,19 @@ class _GameOfLifeBoardView extends StatefulWidget {
   final List<int> milestoneAges;
   final List<DecisionWithDetails> decisions;
   final int targetAge;
-  final int? selectedDecisionIndex;
-  final ValueChanged<int> onSelectDecision;
+  final GameSession session;
+  final StoryRoadmap? ending;
+  final Map<int, String> eventSummaries;
 
   const _GameOfLifeBoardView({
-    super.key,
     required this.player,
     required this.scenarios,
     required this.milestoneAges,
     required this.decisions,
     required this.targetAge,
-    required this.selectedDecisionIndex,
-    required this.onSelectDecision,
+    required this.session,
+    required this.ending,
+    required this.eventSummaries,
   });
 
   @override
@@ -826,6 +136,9 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
   final TransformationController _transformController =
       TransformationController();
   bool _initializedTransform = false;
+  late int? _selectedDecisionIndex = widget.decisions.isEmpty
+      ? null
+      : widget.decisions.length - 1;
 
   @override
   void dispose() {
@@ -1006,7 +319,7 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
   void _showTileDetailDialog(_BoardTileData tile) {
     SoundService.playUi(tile.isDone ? UiSound.memory : UiSound.select);
     if (tile.isDone) {
-      widget.onSelectDecision(tile.index);
+      setState(() => _selectedDecisionIndex = tile.index);
     }
     final decision =
         tile.isDone && tile.index < widget.decisions.length
@@ -1153,6 +466,18 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                           color: OmoriColors.mutedInk,
                         ),
                       ),
+                      if (widget.eventSummaries[decision.decision.decisionId]
+                          case final summary?
+                          when summary != decision.analysis!.interpretation) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          summary,
+                          style: OmoriTheme.hand(
+                            size: 15,
+                            color: OmoriColors.ink,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       StatDeltaChips(
                         happinessDelta: decision.analysis!.happinessDelta,
@@ -1192,8 +517,13 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
     );
   }
 
+  static String _endingTitle(StoryRoadmap ending) => ending.dreamAchieved
+      ? 'Ending A • Dream achieved'
+      : 'Ending B • Dream unfulfilled';
+
   void _showMedallionDialog({required bool isStart}) {
     SoundService.playUi(UiSound.memory);
+    final ending = isStart ? null : widget.ending;
     showDialog<void>(
       context: context,
       builder: (context) => Dialog(
@@ -1249,17 +579,51 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                         : null,
                     fullBleedAsset: isStart
                         ? null
-                        : 'assets/images/crosswalk_rain.jpg',
+                        : ending == null
+                        ? 'assets/images/crosswalk_rain.jpg'
+                        : ending.dreamAchieved
+                        ? 'assets/images/ending_dream_achieved.jpg'
+                        : 'assets/images/ending_dream_unfulfilled.jpg',
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    isStart
-                        ? 'Reborn as your own parents to raise ${widget.player.name} from age 0.\n\nDream self: “${widget.player.dreamSelfSummary}”'
-                        : 'At age ${widget.targetAge}, the rainy crosswalk arrives once more. Every choice along this board shapes who ${widget.player.name} has become by that moment.',
-                    style: OmoriTheme.hand(
-                      size: 16,
-                      color: OmoriColors.mutedInk,
+                  if (ending != null) ...[
+                    Text(
+                      _endingTitle(ending),
+                      style: OmoriTheme.hand(
+                        size: 17,
+                        weight: FontWeight.w700,
+                        color: OmoriColors.dreamIndigo,
+                      ),
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      ending.generatedStory,
+                      style: OmoriTheme.hand(size: 16, height: 1.4),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      ending.moralReflection,
+                      style: OmoriTheme.hand(
+                        size: 16,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    LifeStatsStrip(
+                      happiness: widget.session.happiness,
+                      health: widget.session.health,
+                      smarts: widget.session.smarts,
+                      ambition: widget.session.ambition,
+                    ),
+                  ] else
+                    Text(
+                      isStart
+                          ? 'Reborn as your own parents to raise ${widget.player.name} from age 0.\n\nDream self: “${widget.player.dreamSelfSummary}”'
+                          : 'At age ${widget.targetAge}, the rainy crosswalk arrives once more. Every choice along this board shapes who ${widget.player.name} has become by that moment.',
+                      style: OmoriTheme.hand(
+                        size: 16,
+                        color: OmoriColors.mutedInk,
+                      ),
                   ),
                 ],
               ),
@@ -1335,7 +699,7 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
           isDone: isDone,
           isCurrent: isCurrent,
           isCrossroad: isCrossroad,
-          isSelected: isDone && widget.selectedDecisionIndex == i,
+          isSelected: isDone && _selectedDecisionIndex == i,
         ),
       );
     }
@@ -1526,6 +890,30 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                 ),
               ),
             ),
+
+            if (widget.ending case final ending?)
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 8,
+                child: Center(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: OmoriColors.ink,
+                      foregroundColor: OmoriColors.paper,
+                    ),
+                    onPressed: () => _showMedallionDialog(isStart: false),
+                    child: Text(
+                      '${_endingTitle(ending)} — read it',
+                      textAlign: TextAlign.center,
+                      style: OmoriTheme.hand(
+                        size: 15,
+                        color: OmoriColors.paper,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
             // Quiet floating hint pill at bottom
             Positioned(

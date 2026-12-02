@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 
 enum UiSound { select, advance, back, confirm, memory, invalid }
 
@@ -15,6 +16,76 @@ class SoundService {
 
   static final _uiPlayers = <UiSound, AudioPlayer>{};
   static final _busyUiSounds = <UiSound>{};
+
+  static AudioPlayer? _crashPlayer;
+  static AudioPlayer? _rainPlayer;
+  static bool _raining = false;
+
+  /// Lets a layered effect play without Android pausing the others for it.
+  static Future<void> _allowMixing(AudioPlayer player) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await player.setAudioContext(
+      AudioContext(
+        android: const AudioContextAndroid(audioFocus: AndroidAudioFocus.none),
+      ),
+    );
+  }
+
+  /// Loops rain until [stopRain]. Safe to call again while it is playing.
+  static Future<void> startRain() async {
+    if (!enabled || _raining) return;
+    _raining = true;
+
+    try {
+      var player = _rainPlayer;
+      if (player == null) {
+        player = _rainPlayer = AudioPlayer()..positionUpdater = null;
+        await _allowMixing(player);
+        await player.setReleaseMode(ReleaseMode.loop);
+      }
+      if (!_raining) return;
+      await player.play(AssetSource('audio/rain_loop.wav'), volume: 0.45);
+      // A stop may have arrived while the loop was still loading.
+      if (!_raining) await player.stop();
+    } catch (_) {
+      _raining = false;
+    }
+  }
+
+  static Future<void> stopRain() async {
+    if (!_raining) return;
+    _raining = false;
+    try {
+      await _rainPlayer?.stop();
+    } catch (_) {
+      // Nothing to stop if audio never started.
+    }
+  }
+
+  /// The intro accident: a tire screech, then the impact 1.2s in.
+  static Future<void> playCrash() async {
+    if (!enabled) return;
+
+    try {
+      var player = _crashPlayer;
+      if (player == null) {
+        player = _crashPlayer = AudioPlayer()..positionUpdater = null;
+        await _allowMixing(player);
+      }
+      await player.stop();
+      await player.play(AssetSource('audio/car_crash.wav'), volume: 0.7);
+    } catch (_) {
+      // Audio feedback must never interrupt the cutscene.
+    }
+  }
+
+  static Future<void> stopCrash() async {
+    try {
+      await _crashPlayer?.stop();
+    } catch (_) {
+      // Nothing to stop if audio never started.
+    }
+  }
 
   static Future<void> playUi(UiSound sound) async {
     if (!enabled || !_busyUiSounds.add(sound)) return;

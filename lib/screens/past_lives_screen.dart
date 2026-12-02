@@ -66,7 +66,7 @@ class _PastLivesScreenState extends State<PastLivesScreen> {
                   child: SketchBox(
                     fillColor: OmoriColors.warmPaper,
                     child: Text(
-                      'No completed lives yet.\n\nFinish raising yourself to unlock your first Memory Timeline.',
+                      'No completed lives yet.\n\nFinish raising yourself to unlock your first Life Board.',
                       textAlign: TextAlign.center,
                       style: OmoriTheme.hand(
                         size: 18,

@@ -331,6 +331,17 @@ class _GradualRevealState extends State<GradualReveal> {
   }
 }
 
+/// Fades [children] in one after another once [visible].
+List<Widget> cascade(List<Widget> children, {bool visible = true}) => [
+  for (final (index, child) in children.indexed)
+    GradualReveal(
+      visible: visible,
+      delay: const Duration(milliseconds: 160) * index,
+      duration: const Duration(milliseconds: 320),
+      child: child,
+    ),
+];
+
 /// Character-by-character typewriter dialogue. Tapping completes immediately.
 class TypewriterText extends StatefulWidget {
   final String text;
@@ -339,11 +350,13 @@ class TypewriterText extends StatefulWidget {
   final VoidCallback? onCompleted;
   final TextAlign textAlign;
 
+  static const defaultCharDelay = Duration(milliseconds: 30);
+
   const TypewriterText({
     super.key,
     required this.text,
     this.style,
-    this.charDelay = const Duration(milliseconds: 30),
+    this.charDelay = defaultCharDelay,
     this.onCompleted,
     this.textAlign = TextAlign.start,
   });
@@ -353,6 +366,8 @@ class TypewriterText extends StatefulWidget {
 }
 
 class _TypewriterTextState extends State<TypewriterText> {
+  static final _systemTag = RegExp(r'\[ SYSTEM:[^\]\n]*\]');
+
   Timer? _timer;
   int _visibleCount = 0;
 
@@ -413,15 +428,54 @@ class _TypewriterTextState extends State<TypewriterText> {
 
   @override
   Widget build(BuildContext context) {
+    final style = widget.style ?? OmoriTheme.hand(size: 19);
+    final shown = _visibleCount.clamp(0, widget.text.length);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: completeNow,
-      child: Text(
-        widget.text.substring(0, _visibleCount.clamp(0, widget.text.length)),
-        textAlign: widget.textAlign,
-        style: widget.style ?? OmoriTheme.hand(size: 19),
-      ),
+      child: _systemTag.hasMatch(widget.text)
+          ? Text.rich(
+              TextSpan(children: _spans(shown, style)),
+              textAlign: widget.textAlign,
+              style: style,
+            )
+          : Text(
+              widget.text.substring(0, shown),
+              textAlign: widget.textAlign,
+              style: style,
+            ),
     );
+  }
+
+  /// The first [shown] characters, with `[ SYSTEM: … ]` tags in monospace.
+  List<TextSpan> _spans(int shown, TextStyle style) {
+    final mono = OmoriTheme.pixel(
+      size: (style.fontSize ?? 20) / OmoriTheme.fontScale,
+      color: style.color ?? OmoriColors.ink,
+    ).copyWith(fontWeight: FontWeight.w400, shadows: const []);
+
+    // Tags are located in the full text, so one is monospace as it types.
+    final spans = <TextSpan>[];
+    var start = 0;
+    void add(int end, [TextStyle? spanStyle]) {
+      final clipped = math.min(end, shown);
+      if (clipped > start) {
+        spans.add(
+          TextSpan(
+            text: widget.text.substring(start, clipped),
+            style: spanStyle,
+          ),
+        );
+      }
+      start = end;
+    }
+
+    for (final tag in _systemTag.allMatches(widget.text)) {
+      add(tag.start);
+      add(tag.end, mono);
+    }
+    add(widget.text.length);
+    return spans;
   }
 }
 
@@ -954,18 +1008,22 @@ class _StatBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: OmoriTheme.pixel(size: 14, color: OmoriColors.mutedInk),
-            ),
-            Text(
-              '$clamped%',
-              style: OmoriTheme.pixel(size: 14, color: OmoriColors.ink),
-            ),
-          ],
+        // The percentage wraps under its label when the column is narrow.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: OmoriTheme.pixel(size: 14, color: OmoriColors.mutedInk),
+              ),
+              Text(
+                '$clamped%',
+                style: OmoriTheme.pixel(size: 14, color: OmoriColors.ink),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 2),
         Container(
@@ -1551,17 +1609,27 @@ class _SpaceParticlesPainter extends CustomPainter {
 }
 
 /// Main choice-screen backdrop (`GameScreen`) with a mood-reactive character.
+///
+/// Wide layouts stand the character in a left column. Narrow ones have no
+/// column, so the screen places a [StandingCharacter] in its own layout.
 class WindowSceneBackground extends StatelessWidget {
   final int age;
   final String mood;
+  final bool dimmed;
+  final Widget? characterHud;
   final Widget child;
 
   const WindowSceneBackground({
     super.key,
     required this.age,
     required this.mood,
+    this.dimmed = false,
+    this.characterHud,
     required this.child,
   });
+
+  static double characterColumnWidth(double width) =>
+      width >= 640 ? width * 0.25 : 0;
 
   static String ageBucket(int age) {
     if (age <= 2) return 'infancy';
@@ -1607,36 +1675,29 @@ class WindowSceneBackground extends StatelessWidget {
     }
   }
 
-  Color _characterMoodTint(String m) {
-    switch (m) {
-      case 'happy':
-        return const Color(0xFFFFE58F).withValues(alpha: 0.14);
-      case 'proud':
-        return const Color(0xFFFFB07C).withValues(alpha: 0.18);
-      case 'quiet':
-        return const Color(0xFF4F46E5).withValues(alpha: 0.18);
-      case 'anxious':
-        return const Color(0xFF7C3AED).withValues(alpha: 0.16);
-      case 'sad':
-        return const Color(0xFF3B82F6).withValues(alpha: 0.22);
-      default:
-        return Colors.transparent;
-    }
+  List<Color> _washColors({required bool wide, required bool isDarkSky}) {
+    final soft = OmoriColors.whiteSpace.withValues(
+      alpha: isDarkSky ? 0.80 : 0.72,
+    );
+    final strong = OmoriColors.whiteSpace.withValues(
+      alpha: isDarkSky ? 0.86 : 0.78,
+    );
+    return wide
+        ? [Colors.transparent, Colors.transparent, soft, strong]
+        : [strong, soft, Colors.transparent, Colors.transparent];
   }
 
   @override
   Widget build(BuildContext context) {
     final m = normalizedMood(mood);
-    final stage = ageBucket(age);
-    final charAsset = characterAssetForAge(age, m);
     final isDarkSky = m == 'quiet' || m == 'anxious' || m == 'sad';
+    final insets = MediaQuery.paddingOf(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final leftFourthWidth = (constraints.maxWidth * 0.25).clamp(
-          110.0,
-          constraints.maxWidth * 0.42,
-        );
+        final width = constraints.maxWidth - insets.horizontal;
+        final columnWidth = characterColumnWidth(width);
+        final wide = columnWidth > 0;
 
         return Stack(
           fit: StackFit.expand,
@@ -1666,62 +1727,62 @@ class WindowSceneBackground extends StatelessWidget {
               ),
             ),
 
-            // 2. Soft readability wash over the right 3/4 so narrative text
-            //    pops clearly while the left fourth stays vibrant and crisp
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      stops: const [0.0, 0.22, 0.34, 1.0],
-                      colors: [
-                        Colors.transparent,
-                        Colors.transparent,
-                        OmoriColors.whiteSpace.withValues(
-                          alpha: isDarkSky ? 0.80 : 0.72,
-                        ),
-                        OmoriColors.whiteSpace.withValues(
-                          alpha: isDarkSky ? 0.86 : 0.78,
-                        ),
-                      ],
+            // 2. Soft readability wash behind the narrative: the right 3/4 on
+            //    wide screens, rising from the bottom on narrow ones
+            if (!dimmed)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: wide
+                            ? Alignment.centerLeft
+                            : Alignment.bottomCenter,
+                        end: wide
+                            ? Alignment.centerRight
+                            : Alignment.topCenter,
+                        stops: wide
+                            ? const [0.0, 0.22, 0.34, 1.0]
+                            : const [0.0, 0.52, 0.74, 1.0],
+                        colors: _washColors(wide: wide, isDarkSky: isDarkSky),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
 
-            // 3. Left-fourth full-height standing portrait of the person
-            //    (changes by age & receives subtle mood lighting)
-            Positioned(
-              left: 0,
-              top: 16,
-              bottom: 12,
-              width: leftFourthWidth,
+            if (dimmed)
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(color: Color(0xB8080E18)),
+                ),
+              ),
+
+            // Keep the desktop HUD and the standing portrait on the same axis.
+            if (wide)
+              Positioned(
+                left: insets.left,
+                top: insets.top + 16,
+                bottom: insets.bottom + 12,
+                width: columnWidth,
               child: IgnorePointer(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 650),
-                    switchInCurve: Curves.easeInOutSine,
-                    switchOutCurve: Curves.easeInOutSine,
-                    child: ColorFiltered(
-                      key: ValueKey('standing_${stage}_$m'),
-                      colorFilter: ColorFilter.mode(
-                        _characterMoodTint(m),
-                        BlendMode.srcATop,
+                child: Column(
+                  children: [
+                    if (characterHud case final hud?)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 280),
+                          child: hud,
+                        ),
                       ),
-                      child: ArtworkImage(
-                        assetPath: charAsset,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
-                        width: leftFourthWidth,
-                        height: double.infinity,
-                        fallbackBuilder: (_) => const SizedBox.shrink(),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: StandingCharacter(age: age, mood: mood),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -1731,6 +1792,56 @@ class WindowSceneBackground extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The full-body character for [age], tinted by [mood], standing on the bottom
+/// edge of whatever space it is given.
+class StandingCharacter extends StatelessWidget {
+  final int age;
+  final String mood;
+
+  const StandingCharacter({super.key, required this.age, required this.mood});
+
+  Color _characterMoodTint(String m) {
+    switch (m) {
+      case 'happy':
+        return const Color(0xFFFFE58F).withValues(alpha: 0.14);
+      case 'proud':
+        return const Color(0xFFFFB07C).withValues(alpha: 0.18);
+      case 'quiet':
+        return const Color(0xFF4F46E5).withValues(alpha: 0.18);
+      case 'anxious':
+        return const Color(0xFF7C3AED).withValues(alpha: 0.16);
+      case 'sad':
+        return const Color(0xFF3B82F6).withValues(alpha: 0.22);
+      default:
+        return Colors.transparent;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = WindowSceneBackground.normalizedMood(mood);
+    final stage = WindowSceneBackground.ageBucket(age);
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 650),
+      switchInCurve: Curves.easeInOutSine,
+      switchOutCurve: Curves.easeInOutSine,
+      child: ColorFiltered(
+        key: ValueKey('standing_${stage}_$m'),
+        colorFilter: ColorFilter.mode(_characterMoodTint(m), BlendMode.srcATop),
+        child: ArtworkImage(
+          assetPath: WindowSceneBackground.characterAssetForAge(age, m),
+          fit: BoxFit.contain,
+          alignment: Alignment.bottomCenter,
+          width: double.infinity,
+          height: double.infinity,
+          fallbackBuilder: (_) => const SizedBox.shrink(),
+        ),
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/models.dart';
+import '../models/pronouns.dart';
 import 'scenario_seed.dart';
 
 class DatabaseHelper {
@@ -199,7 +200,11 @@ class DatabaseHelper {
     // Seed curated scenarios.
     final batch = db.batch();
     for (final scenario in seedScenarios) {
-      batch.insert('SCENARIO', scenario.toMap());
+      // Stored rows are neutral; screens reword them for the player.
+      batch.insert(
+        'SCENARIO',
+        scenarioWithPronouns(scenario, Pronouns.they).toMap(),
+      );
     }
     await batch.commit(noResult: true);
   }
