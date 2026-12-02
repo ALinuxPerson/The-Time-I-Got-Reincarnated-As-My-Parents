@@ -16,6 +16,9 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
+  static const _minimumAge = 10;
+  static const _maximumAge = 30;
+
   static const _sexOptions = [
     (
       value: 'Male',
@@ -124,9 +127,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     if (_wizardStep == 3) {
       final parsed = int.tryParse(_ageController.text.trim());
-      if (parsed == null || parsed < 10 || parsed > 65) {
+      if (parsed == null || parsed < _minimumAge || parsed > _maximumAge) {
         SoundService.playUi(UiSound.invalid);
-        setState(() => _errorText = 'enter an age between 10 and 65.');
+        setState(
+          () => _errorText = 'enter an age between $_minimumAge and $_maximumAge.',
+        );
         return;
       }
       SoundService.playUi(UiSound.advance);
@@ -536,7 +541,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.center,
                   style: OmoriTheme.hand(size: 22, weight: FontWeight.w700),
-                  decoration: _softInputDecoration('10 – 65'),
+                  decoration: _softInputDecoration('$_minimumAge – $_maximumAge'),
                   onSubmitted: (_) => _handleNext(),
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/database_helper.dart';
 import '../models/models.dart';
 import '../services/ai_service.dart';
+import '../services/gameplay_music.dart';
 import '../services/sound_service.dart';
 import '../theme/omori_theme.dart';
 import '../widgets/sketchy_widgets.dart';
@@ -18,9 +19,13 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final _customChoiceController = TextEditingController();
   final _aiService = AiService();
+  final _music = GameplayMusic();
+  ModalRoute<dynamic>? _gameRoute;
+  bool _roadmapOpen = false;
+  bool _leavingGame = false;
 
   Player? _player;
   GameSession? _session;
@@ -42,13 +47,38 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadSession();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _gameRoute = ModalRoute.of(context);
+    _syncMusic();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _syncMusic();
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _music.dispose();
     _customChoiceController.dispose();
     super.dispose();
+  }
+
+  void _syncMusic() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    final playingView =
+        !_loading &&
+        !_leavingGame &&
+        (_roadmapOpen || (_gameRoute?.isCurrent ?? true));
+    _music.update(
+      age: playingView ? _displayAge() : null,
+      active: lifecycle == null || lifecycle == AppLifecycleState.resumed,
+    );
   }
 
   Future<void> _loadSession() async {
@@ -75,6 +105,8 @@ class _GameScreenState extends State<GameScreen> {
 
     if (decisions.length >= scenarios.length && scenarios.isNotEmpty) {
       _goToEnding();
+    } else {
+      _syncMusic();
     }
   }
 
@@ -181,9 +213,42 @@ class _GameScreenState extends State<GameScreen> {
       _showCustomInput = false;
       _stageTextDone = false;
     });
+    _syncMusic();
+  }
+
+  Future<void> _openRoadmap() async {
+    if (_roadmapOpen) return;
+    SoundService.playUi(UiSound.memory);
+    _roadmapOpen = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => LiveRoadmapScreen(
+            player: _player!,
+            session: _session!,
+            scenarios: _scenarios,
+            milestoneAges: _milestoneAges,
+            decisions: _decisions,
+          ),
+        ),
+      );
+    } finally {
+      _roadmapOpen = false;
+      if (mounted) _syncMusic();
+    }
+  }
+
+  void _leaveGame() {
+    if (_leavingGame) return;
+    _leavingGame = true;
+    _syncMusic();
+    Navigator.pop(context);
   }
 
   void _goToEnding() {
+    if (_leavingGame) return;
+    _leavingGame = true;
+    _syncMusic();
     Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
@@ -284,21 +349,7 @@ class _GameScreenState extends State<GameScreen> {
                               color: OmoriColors.ink,
                               size: 20,
                             ),
-                            onPressed: () {
-                              SoundService.playUi(UiSound.memory);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => LiveRoadmapScreen(
-                                    player: _player!,
-                                    session: session,
-                                    scenarios: _scenarios,
-                                    milestoneAges: _milestoneAges,
-                                    decisions: _decisions,
-                                  ),
-                                ),
-                              );
-                            },
+                            onPressed: _openRoadmap,
                           ),
                           IconButton(
                             tooltip: _showStats ? 'Hide stats' : 'Show stats',
@@ -323,7 +374,7 @@ class _GameScreenState extends State<GameScreen> {
                             ),
                             onPressed: SoundService.withUiSound(
                               UiSound.back,
-                              () => Navigator.pop(context),
+                              _leaveGame,
                             ),
                           ),
                         ],
