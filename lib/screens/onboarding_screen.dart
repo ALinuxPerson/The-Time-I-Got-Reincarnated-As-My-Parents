@@ -7,6 +7,7 @@ import '../data/database_helper.dart';
 import '../services/sound_service.dart';
 import '../models/pronouns.dart';
 import '../theme/omori_theme.dart';
+import '../widgets/scroll_cue.dart';
 import '../widgets/sketchy_widgets.dart';
 import 'game_screen.dart';
 
@@ -148,7 +149,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (parsed == null || parsed < _minimumAge || parsed > _maximumAge) {
         SoundService.playUi(UiSound.invalid);
         setState(
-          () => _errorText = 'enter an age between $_minimumAge and $_maximumAge.',
+          () => _errorText =
+              'enter an age between $_minimumAge and $_maximumAge.',
         );
         return;
       }
@@ -222,29 +224,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     const _IntroBeat(
       kind: _IntroBeatKind.accident,
       imageAsset: 'assets/images/crosswalk_rain.jpg',
-      text:
-          'The pedestrian light flickers.\nA delivery truck’s headlights tear through the rain.\nTires scream against wet asphalt — and everything cuts to white.',
+      text: 'The pedestrian light flickers.\nA delivery truck’s headlights tear through the rain.\nTires scream against wet asphalt — and everything cuts to white.',
     ),
     const _IntroBeat(
       kind: _IntroBeatKind.parentsMeet,
       caption: 'MEMORY 01 • BEFORE YOU WERE BORN',
       imageAsset: 'assets/images/parents_meet_1.svg',
-      text:
-          '[ SYSTEM: REWINDING TIMELINE ]\n\nYears before you were ever born, the white fades into a rainy storefront awning. Two strangers reach for the same forgotten umbrella — younger, softer, carrying none of the exhaustion you remember.',
+      text: '[ SYSTEM: REWINDING TIMELINE ]\n\nYears before you were ever born, the white fades into a rainy storefront awning. Two strangers reach for the same forgotten umbrella — younger, softer, carrying none of the exhaustion you remember.',
     ),
     const _IntroBeat(
       kind: _IntroBeatKind.parentsMeet,
       caption: 'MEMORY 02 • TWO STRANGERS',
       imageAsset: 'assets/images/parents_meet_2.svg',
-      text:
-          'They share a quiet corner table over two steaming cups while the rain taps against the glass. For the first time, you see your parents not as "Mom" and "Dad", but as two hopeful people still figuring out who they want to be.',
+      text: 'They share a quiet corner table over two steaming cups while the rain taps against the glass. For the first time, you see your parents not as "Mom" and "Dad", but as two hopeful people still figuring out who they want to be.',
     ),
     const _IntroBeat(
       kind: _IntroBeatKind.parentsMeet,
       caption: 'MEMORY 03 • A SHARED PROMISE',
       imageAsset: 'assets/images/parents_meet_3.svg',
-      text:
-          'Seasons pass in a single breath — a walk home under warm streetlamps, laughter in a tiny kitchen, a whispered promise to give their future child everything they never had. Then the light blooms bright.',
+      text: 'Seasons pass in a single breath — a walk home under warm streetlamps, laughter in a tiny kitchen, a whispered promise to give their future child everything they never had. Then the light blooms bright.',
     ),
     _IntroBeat(
       kind: _IntroBeatKind.rebirth,
@@ -406,8 +404,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             TypewriterText(
               key: const ValueKey('tw_step_0'),
-              text:
-                  'Before everything resets, write down who you are — and who you always wished you had grown up to be.',
+              text: 'Before everything resets, write down who you are — and who you always wished you had grown up to be.',
               textAlign: TextAlign.center,
               style: OmoriTheme.hand(
                 size: 22,
@@ -594,7 +591,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.center,
                   style: OmoriTheme.hand(size: 22, weight: FontWeight.w700),
-                  decoration: _softInputDecoration('$_minimumAge – $_maximumAge'),
+                  decoration: _softInputDecoration(
+                    '$_minimumAge – $_maximumAge',
+                  ),
                   onSubmitted: (_) => _handleNext(),
                 ),
               ),
@@ -729,57 +728,66 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: Column(
                           key: ValueKey('cutscene_$_introBeat'),
                           children: [
-                            if (isFinalBeat)
-                              const HangingLightbulb(cordHeight: 44, lit: true)
-                            else
-                              const SizedBox(height: 48),
-                            const Spacer(),
-                            if (beat.caption != null) ...[
-                              Text(
-                                beat.caption!,
-                                textAlign: TextAlign.center,
-                                style: OmoriTheme.pixel(
-                                  size: 17,
-                                  color: OmoriColors.dreamIndigo,
+                            Expanded(
+                              child: ScrollCue(
+                                center: true,
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Column(
+                                  children: [
+                                    const SizedBox(height: 48),
+                                    const SizedBox(height: 16),
+                                    if (beat.caption != null) ...[
+                                      Text(
+                                        beat.caption!,
+                                        textAlign: TextAlign.center,
+                                        style: OmoriTheme.pixel(
+                                          size: 17,
+                                          color: OmoriColors.dreamIndigo,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
+                                    if (beat.imageAsset != null) ...[
+                                      SketchImageFrame(
+                                        assetPath: beat.imageAsset!,
+                                        borderColor: isAccidentBeat
+                                            ? OmoriColors.redAccent
+                                            : OmoriColors.ink,
+                                        showShadow: !isAccidentBeat,
+                                      ),
+                                      const SizedBox(height: 22),
+                                    ] else if (isFinalBeat) ...[
+                                      const OmoriPortrait(
+                                        ageStage: 'Infancy',
+                                        mood: 'quiet',
+                                        size: 96,
+                                      ),
+                                      const SizedBox(height: 22),
+                                    ],
+                                    TypewriterText(
+                                      key: ValueKey('intro_text_$_introBeat'),
+                                      text: beat.text,
+                                      textAlign: TextAlign.center,
+                                      style: OmoriTheme.hand(
+                                        size: 20,
+                                        weight: FontWeight.w700,
+                                        color: textColor,
+                                        height: 1.5,
+                                      ),
+                                      onCompleted: () {
+                                        if (mounted) {
+                                          _soundCrash();
+                                          setState(
+                                            () => _cutsceneTextDone = true,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                            ],
-                            if (beat.imageAsset != null) ...[
-                              SketchImageFrame(
-                                assetPath: beat.imageAsset!,
-                                borderColor: isAccidentBeat
-                                    ? OmoriColors.redAccent
-                                    : OmoriColors.ink,
-                                showShadow: !isAccidentBeat,
-                              ),
-                              const SizedBox(height: 22),
-                            ] else if (isFinalBeat) ...[
-                              const OmoriPortrait(
-                                ageStage: 'Infancy',
-                                mood: 'quiet',
-                                size: 96,
-                              ),
-                              const SizedBox(height: 22),
-                            ],
-                            TypewriterText(
-                              key: ValueKey('intro_text_$_introBeat'),
-                              text: beat.text,
-                              textAlign: TextAlign.center,
-                              style: OmoriTheme.hand(
-                                size: 20,
-                                weight: FontWeight.w700,
-                                color: textColor,
-                                height: 1.5,
-                              ),
-                              onCompleted: () {
-                                if (mounted) {
-                                  _soundCrash();
-                                  setState(() => _cutsceneTextDone = true);
-                                }
-                              },
                             ),
-                            const Spacer(),
+                            const SizedBox(height: 8),
                             GradualReveal(
                               visible: _cutsceneTextDone,
                               delay: const Duration(milliseconds: 200),
@@ -833,7 +841,7 @@ class _IntroBeat {
   });
 }
 
-/// Radial blue explosion from White Space symbolizing being reborn.
+/// Radial blue explosion symbolizing being reborn.
 class _RebirthBlueBurst extends StatefulWidget {
   const _RebirthBlueBurst();
 

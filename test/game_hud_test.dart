@@ -32,7 +32,8 @@ void main() {
     final character = find.byWidgetPredicate(
       (widget) =>
           widget is ArtworkImage &&
-          widget.assetPath == 'assets/images/window/standing_teen.png',
+          widget.assetPath ==
+              'assets/images/window/undisclosed_teen_happy.webp',
     );
     final bars = find.byType(LinearProgressIndicator);
     expect(

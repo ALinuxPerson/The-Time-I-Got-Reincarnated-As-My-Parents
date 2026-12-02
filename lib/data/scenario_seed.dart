@@ -208,8 +208,8 @@ const List<Scenario> seedScenarios = [
         'Over coffee, {they} {bring|brings} up a childhood moment you barely remember — something small you did out of stress that left a lasting scar.',
     ageStage: 'Adulthood',
     theme: 'Legacy',
-    minAge: 31,
-    maxAge: 60,
+    minAge: 27,
+    maxAge: 30,
     presetChoices: [
       'Apologize without a single excuse — validate {their} memory and ask how you can do better now.',
       'Explain how exhausted and scared you were back then, hoping {they}’ll finally understand.',

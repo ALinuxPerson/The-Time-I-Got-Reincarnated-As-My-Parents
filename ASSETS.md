@@ -1,6 +1,6 @@
 # Asset Production List
 
-Art direction: **Stardew Valley × OMORI** — cozy pixel-art warmth blended with hand-drawn monochrome sketchbook ink, soft pastel accents, and generous White Space.
+Art direction: cozy pixel-art warmth blended with hand-drawn monochrome sketchbook ink, soft pastel accents, and generous white margins.
 
 ---
 
@@ -36,15 +36,16 @@ Square character portraits in `assets/images/`:
 
 ## 2b. Main Choice Screen Character Sprites
 
-The game uses `assets/images/background.png` behind the character. Standing sprites for ages 3+ remain in `assets/images/window/`:
+`GameScreen` uses the full-body WebPs in `assets/images/window/` over `assets/images/background.png`. The files follow `{character}_{stage}_{pose}.webp`. The `undisclosed` character represents Would rather not say and is also used for older saves with an unspecified value.
 
-| File | Aspect / Size | Variant | Description |
+| Age | PNG sprite sheet in `assets/images/window/spritesheets/` | Columns, left to right | Rows, top to bottom |
 | --- | --- | --- | --- |
-| `assets/images/window/standing_childhood.png` | 5:9 (`500×900`, transparent PNG) | Age: Childhood (3–10) | Full-height standing child portrait in striped sweater and sneakers in the left fourth of `GameScreen`. |
-| `assets/images/window/standing_teen.png` | 5:9 (`500×900`, transparent PNG) | Age: Teen (11–17) | Full-height standing teen portrait in oversized hoodie in the left fourth of `GameScreen`. |
-| `assets/images/window/standing_adult.png` | 5:9 (`500×900`, transparent PNG) | Age: Adult (18+) | Full-height standing young adult portrait in long coat holding a sketchbook in the left fourth of `GameScreen`. |
-| `assets/images/window/boy_teen_{idle,happy}.webp` | `154×367`, animated WebP, 6 frames | Age: Teen (11–17), Male | Schoolboy in a blazer. `happy` shows for happy and proud moods, `idle` otherwise. |
-| `assets/images/window/girl_teen_{idle,happy}.webp` | `137×219`, animated WebP, 6 frames | Age: Teen (11–17), Female | Schoolgirl with a ribbon and pleated skirt. Same mood rule. Other sex choices keep `standing_teen.png`. |
+| Infancy (0–2) | `infancy.png` | `boy`, `girl`, `nonbinary`, `undisclosed` | Idle, happy, cry |
+| Childhood (3–10) | `childhood.png` | `boy`, `girl`, `nonbinary`, `undisclosed` | Idle, happy |
+| Teen (11–17) | `teen.png` | `nonbinary`, `undisclosed` | Idle, happy |
+| Adult (18+) | `adult.png` | `boy`, `girl`, `nonbinary`, `undisclosed` | Idle, happy |
+
+Each generated frame occupies a `192×336` cell. The existing `boy_teen_{idle,happy}.webp` and `girl_teen_{idle,happy}.webp` each loop over six frames. The game uses the happy pose for happy and proud moods, the cry pose for quiet, anxious, and sad moods during infancy, and idle for the remaining moods.
 
 ---
 
@@ -64,11 +65,11 @@ Currently in `assets/audio/`:
 
 Not yet wired into the app, recommended for final release:
 
-- **App Icon (`1024×1024` PNG)** — Custom macOS, iOS, and Android launcher icon (e.g., hanging black lightbulb inside a pixel sketchbook frame).
+- **App Icon (`1024×1024` PNG)** — Custom macOS, iOS, and Android launcher icon (e.g., an umbrella inside a pixel sketchbook frame).
 - **Mood Expression Variants** — Optional alternate expressions (`happy`, `anxious`, `sad`, `quiet`) per life stage if portraits are expanded on the Life Board.
 - **Scenario Vignette Sketches** — Minimalist small ink doodles for key themes (`Attachment`, `Curiosity`, `Academics`, `Freedom`, `Ambition`, `Legacy`).
 - **Additional Audio SFX & BGM:**
-  - `assets/audio/white_space_bgm.ogg` — Sparse, gentle piano/music-box loop (OMORI White Space mood).
+  - `assets/audio/white_space_bgm.ogg` — Sparse, gentle piano/music-box loop (quiet, open mood).
   - `assets/audio/choice_select.wav` — Soft paper-tap or wooden click when selecting a parenting choice.
-  - `assets/audio/headlights_impact.wav` — Subtle dramatic cutoff/flash transition into White Space.
+  - `assets/audio/headlights_impact.wav` — Subtle dramatic cutoff/flash transition to white.
 - **Bundled Fonts (`assets/fonts/`)** — Bundle `PatrickHand-Regular.ttf` and `VT323-Regular.ttf` locally so typography never depends on runtime Google Fonts fetching when offline.

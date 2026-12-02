@@ -6,6 +6,7 @@ import '../models/pronouns.dart';
 import '../services/ai_service.dart';
 import '../services/sound_service.dart';
 import '../theme/omori_theme.dart';
+import '../widgets/scroll_cue.dart';
 import '../widgets/sketchy_widgets.dart';
 import 'roadmap_screen.dart';
 
@@ -116,8 +117,6 @@ class _EndingScreenState extends State<EndingScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const HangingLightbulb(cordHeight: 40),
-                  const SizedBox(height: 28),
                   const SizedBox(
                     width: 24,
                     height: 24,
@@ -166,7 +165,7 @@ class _EndingScreenState extends State<EndingScreen> {
           'The pedestrian light flickers. Headlights tear through the rain. Tires scream against wet asphalt.\n\n'
           'You always knew how it would end at age ${view.session.targetAge}. The ending never changed — only how you lived before it arrived.';
     } else {
-      heading = 'WHITE SPACE';
+      heading = 'WHAT REMAINS';
       body = view.roadmap.moralReflection;
     }
 
@@ -189,83 +188,92 @@ class _EndingScreenState extends State<EndingScreen> {
                   child: Column(
                     key: ValueKey('ending_beat_$_beat'),
                     children: [
-                if (isMoralBeat)
-                  const HangingLightbulb(cordHeight: 48)
-                else
-                  const SizedBox(height: 40),
-                const Spacer(),
-                Text(
-                  heading,
-                  textAlign: TextAlign.center,
-                  style: OmoriTheme.pixel(
-                    size: 22,
-                    color: isDeathBeat
-                        ? OmoriColors.redAccent
-                        : (dreamAchieved && _beat == 0
-                              ? OmoriColors.dreamIndigo
-                              : OmoriColors.mutedInk),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (_beat == 0) ...[
-                  SketchImageFrame(
-                    assetPath: dreamAchieved
-                        ? 'assets/images/ending_dream_achieved.jpg'
-                        : 'assets/images/ending_dream_unfulfilled.jpg',
-                    borderColor: dreamAchieved
-                        ? OmoriColors.dreamIndigo
-                        : OmoriColors.ink,
-                  ),
-                  const SizedBox(height: 16),
-                ] else if (isDeathBeat) ...[
-                  const SketchImageFrame(
-                    assetPath: 'assets/images/crosswalk_rain.jpg',
-                    borderColor: OmoriColors.redAccent,
-                    showShadow: false,
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                SketchBox(
-                  fillColor: isDeathBeat
-                      ? OmoriColors.ink
-                      : OmoriColors.paper,
-                  borderColor: isDeathBeat
-                      ? OmoriColors.redAccent
-                      : (dreamAchieved && _beat == 0
-                            ? OmoriColors.dreamIndigo
-                            : OmoriColors.ink),
-                  showShadow: !isDeathBeat,
-                  padding: const EdgeInsets.all(20),
-                  child: TypewriterText(
-                    key: ValueKey(_beat),
-                    text: body,
-                    style: OmoriTheme.hand(
-                      size: 19,
-                      color: textColor,
-                      height: 1.45,
-                    ),
-                    onCompleted: () {
-                      if (mounted) setState(() => _beatTextDone = true);
-                    },
-                  ),
-                ),
-                const Spacer(),
-                GradualReveal(
-                  visible: _beatTextDone,
-                  delay: const Duration(milliseconds: 220),
-                  child: SketchButton(
-                    label: isMoralBeat
-                        ? 'Open Life Board'
-                        : 'Continue',
-                    inverted: !isDeathBeat,
-                    accentColor: isDeathBeat
-                        ? OmoriColors.redAccent
-                        : OmoriColors.ink,
-                    sound: isMoralBeat ? UiSound.memory : UiSound.advance,
-                    onPressed: _nextBeat,
-                  ),
-                ),
-                  const SizedBox(height: 12),
+                      // The story scrolls on short screens, so the button
+                      // below it can never be pushed out of reach.
+                      Expanded(
+                        child: ScrollCue(
+                          center: true,
+                          padding: const EdgeInsets.only(right: 8, bottom: 8),
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 40),
+                              const SizedBox(height: 16),
+                              Text(
+                                heading,
+                                textAlign: TextAlign.center,
+                                style: OmoriTheme.pixel(
+                                  size: 22,
+                                  color: isDeathBeat
+                                      ? OmoriColors.redAccent
+                                      : (dreamAchieved && _beat == 0
+                                            ? OmoriColors.dreamIndigo
+                                            : OmoriColors.mutedInk),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              if (_beat == 0) ...[
+                                SketchImageFrame(
+                                  assetPath: dreamAchieved
+                                      ? 'assets/images/ending_dream_achieved.jpg'
+                                      : 'assets/images/ending_dream_unfulfilled.jpg',
+                                  borderColor: dreamAchieved
+                                      ? OmoriColors.dreamIndigo
+                                      : OmoriColors.ink,
+                                ),
+                                const SizedBox(height: 16),
+                              ] else if (isDeathBeat) ...[
+                                const SketchImageFrame(
+                                  assetPath: 'assets/images/crosswalk_rain.jpg',
+                                  borderColor: OmoriColors.redAccent,
+                                  showShadow: false,
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              SketchBox(
+                                fillColor: isDeathBeat
+                                    ? OmoriColors.ink
+                                    : OmoriColors.paper,
+                                borderColor: isDeathBeat
+                                    ? OmoriColors.redAccent
+                                    : (dreamAchieved && _beat == 0
+                                          ? OmoriColors.dreamIndigo
+                                          : OmoriColors.ink),
+                                showShadow: !isDeathBeat,
+                                padding: const EdgeInsets.all(20),
+                                child: TypewriterText(
+                                  key: ValueKey(_beat),
+                                  text: body,
+                                  style: OmoriTheme.hand(
+                                    size: 19,
+                                    color: textColor,
+                                    height: 1.45,
+                                  ),
+                                  onCompleted: () {
+                                    if (mounted) {
+                                      setState(() => _beatTextDone = true);
+                                    }
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GradualReveal(
+                        visible: _beatTextDone,
+                        delay: const Duration(milliseconds: 220),
+                        child: SketchButton(
+                          label: isMoralBeat ? 'Open Life Board' : 'Continue',
+                          inverted: !isDeathBeat,
+                          accentColor: isDeathBeat
+                              ? OmoriColors.redAccent
+                              : OmoriColors.ink,
+                          sound: isMoralBeat ? UiSound.memory : UiSound.advance,
+                          onPressed: _nextBeat,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                     ],
                   ),
                 ),

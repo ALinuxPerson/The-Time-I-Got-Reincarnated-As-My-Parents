@@ -81,7 +81,7 @@ class AiService {
             : '';
 
         final prompt = '''
-You are the quiet, bittersweet narrative engine of an OMORI-inspired life-choice game called "The Time I Got Reincarnated As My Parents".
+You are the quiet, bittersweet narrative engine of a life-choice game called "The Time I Got Reincarnated As My Parents".
 The player died at age ${player.age}, wishing they had become: "${player.dreamSelfSummary}".
 They were reincarnated as their own parents and are raising "${player.name}"$sexContext from infancy up to age ${player.age}.
 
@@ -161,7 +161,7 @@ Return STRICT JSON with exactly these keys:
             : '';
 
         final prompt = '''
-You are the narrative engine of an OMORI-inspired game: "The Time I Got Reincarnated As My Parents".
+You are the narrative engine of a quiet, bittersweet game: "The Time I Got Reincarnated As My Parents".
 The player died at age $targetAge wishing they had become: "${player.dreamSelfSummary}".
 They reincarnated as their own parents and raised "${player.name}"$sexContext from birth up to age $targetAge.
 
@@ -180,7 +180,7 @@ Return STRICT JSON with this exact schema:
 {
   "ending_type": "dream_achieved" or "dream_not_achieved",
   "generated_story": "3-4 poignant, grounded sentences summarizing who ${player.name} became by age $targetAge because of these choices, right up to the rainy crosswalk.",
-  "moral_reflection": "2-3 gentle, unforgettable OMORI-toned sentences delivering the moral lesson for this ending.",
+  "moral_reflection": "2-3 gentle, unforgettable bittersweet sentences delivering the moral lesson for this ending.",
   "events": [
     { "decision_id": 1, "event_summary": "1 concise poetic sentence linking this childhood moment to the person ${player.name} became." }
   ]

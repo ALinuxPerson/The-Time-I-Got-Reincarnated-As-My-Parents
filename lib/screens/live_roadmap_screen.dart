@@ -135,7 +135,7 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
 
   final TransformationController _transformController =
       TransformationController();
-  bool _initializedTransform = false;
+  Size? _framedSize; // The board is re-centred when its space changes.
   late int? _selectedDecisionIndex = widget.decisions.isEmpty
       ? null
       : widget.decisions.length - 1;
@@ -321,8 +321,7 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
     if (tile.isDone) {
       setState(() => _selectedDecisionIndex = tile.index);
     }
-    final decision =
-        tile.isDone && tile.index < widget.decisions.length
+    final decision = tile.isDone && tile.index < widget.decisions.length
         ? widget.decisions[tile.index]
         : null;
     final scenario = widget.scenarios[tile.index];
@@ -468,7 +467,8 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                       ),
                       if (widget.eventSummaries[decision.decision.decisionId]
                           case final summary?
-                          when summary != decision.analysis!.interpretation) ...[
+                          when summary !=
+                              decision.analysis!.interpretation) ...[
                         const SizedBox(height: 8),
                         Text(
                           summary,
@@ -603,10 +603,7 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                     const SizedBox(height: 12),
                     Text(
                       ending.moralReflection,
-                      style: OmoriTheme.hand(
-                        size: 16,
-                        weight: FontWeight.w700,
-                      ),
+                      style: OmoriTheme.hand(size: 16, weight: FontWeight.w700),
                     ),
                     const SizedBox(height: 14),
                     LifeStatsStrip(
@@ -624,7 +621,7 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                         size: 16,
                         color: OmoriColors.mutedInk,
                       ),
-                  ),
+                    ),
                 ],
               ),
             ),
@@ -710,12 +707,12 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
         metric.getTangentForOffset(totalLen - 14)?.position ??
         const Offset(525, 770);
 
-    return LayoutBuilder(
+    final board = LayoutBuilder(
       builder: (context, constraints) {
-        if (!_initializedTransform &&
+        if (_framedSize != constraints.biggest &&
             constraints.maxWidth > 0 &&
             constraints.maxHeight > 0) {
-          _initializedTransform = true;
+          _framedSize = constraints.biggest;
           // Open nicely zoomed in, focused on the current/latest milestone.
           final initialScale = constraints.maxWidth >= 820 ? 1.45 : 1.12;
           final focusIdx = completedCount
@@ -731,220 +728,198 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
             ..setEntry(1, 1, initialScale);
         }
 
-        return Stack(
-          children: [
-            InteractiveViewer(
-              transformationController: _transformController,
-              constrained: false,
-              boundaryMargin: const EdgeInsets.all(280),
-              minScale: 0.65,
-              maxScale: 2.6,
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onTapUp: (details) {
-                  final pos = details.localPosition;
-                  for (final tile in tiles) {
-                    if (tile.polygon.contains(pos)) {
-                      _showTileDetailDialog(tile);
-                      return;
-                    }
-                  }
-                },
-                child: SizedBox(
-                  width: _boardWidth,
-                  height: _boardHeight,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      // 1. Smooth curved colorful ribbon tiles
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: _GameOfLifeBoardPainter(tiles: tiles),
-                        ),
-                      ),
+        return InteractiveViewer(
+          transformationController: _transformController,
+          constrained: false,
+          boundaryMargin: const EdgeInsets.all(280),
+          minScale: 0.65,
+          maxScale: 2.6,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTapUp: (details) {
+              final pos = details.localPosition;
+              for (final tile in tiles) {
+                if (tile.polygon.contains(pos)) {
+                  _showTileDetailDialog(tile);
+                  return;
+                }
+              }
+            },
+            child: SizedBox(
+              width: _boardWidth,
+              height: _boardHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // 1. Smooth curved colorful ribbon tiles
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _GameOfLifeBoardPainter(tiles: tiles),
+                    ),
+                  ),
 
-                      // 2. Upright-clamped tile labels
-                      for (final tile in tiles)
-                        Positioned(
-                          left: tile.center.dx - 58,
-                          top: tile.center.dy - 30,
-                          width: 116,
-                          height: 60,
-                          child: IgnorePointer(
-                            child: Transform.rotate(
-                              angle: _readableAngle(tile.angle),
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        tile.title,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                        style: OmoriTheme.hand(
-                                          size: 12,
-                                          weight: FontWeight.w700,
-                                          height: 1.05,
-                                          color: tile.isDone || tile.isCurrent
-                                              ? OmoriColors.ink
-                                              : OmoriColors.mutedInk,
-                                        ),
-                                      ),
-                                      Text(
-                                        tile.ageLabel,
-                                        style: OmoriTheme.hand(
-                                          size: 10,
-                                          weight: FontWeight.w700,
-                                          height: 1.05,
-                                          color: OmoriColors.ink.withValues(
-                                            alpha: tile.isDone || tile.isCurrent
-                                                ? 0.72
-                                                : 0.45,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                  // 2. Upright-clamped tile labels
+                  for (final tile in tiles)
+                    Positioned(
+                      left: tile.center.dx - 58,
+                      top: tile.center.dy - 30,
+                      width: 116,
+                      height: 60,
+                      child: IgnorePointer(
+                        child: Transform.rotate(
+                          angle: _readableAngle(tile.angle),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
                               ),
-                            ),
-                          ),
-                        ),
-
-                      // 3. Black circular numbered milestone badges
-                      for (final tile in tiles)
-                        Positioned(
-                          left: tile.badgePos.dx - 14,
-                          top: tile.badgePos.dy - 14,
-                          width: 28,
-                          height: 28,
-                          child: GestureDetector(
-                            onTap: () => _showTileDetailDialog(tile),
-                            child: Container(
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: tile.isSelected
-                                    ? OmoriColors.dreamIndigo
-                                    : (tile.isDone || tile.isCurrent
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    tile.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: OmoriTheme.hand(
+                                      size: 12,
+                                      weight: FontWeight.w700,
+                                      height: 1.05,
+                                      color: tile.isDone || tile.isCurrent
                                           ? OmoriColors.ink
-                                          : OmoriColors.mutedInk.withValues(
-                                              alpha: 0.55,
-                                            )),
-                                border: Border.all(
-                                  color: OmoriColors.paper,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Text(
-                                '${tile.index + 1}',
-                                style: OmoriTheme.hand(
-                                  size: 11.5,
-                                  weight: FontWeight.w700,
-                                  height: 1.0,
-                                  color: OmoriColors.paper,
-                                ),
+                                          : OmoriColors.mutedInk,
+                                    ),
+                                  ),
+                                  Text(
+                                    tile.ageLabel,
+                                    style: OmoriTheme.hand(
+                                      size: 10,
+                                      weight: FontWeight.w700,
+                                      height: 1.05,
+                                      color: OmoriColors.ink.withValues(
+                                        alpha: tile.isDone || tile.isCurrent
+                                            ? 0.72
+                                            : 0.45,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                         ),
+                      ),
+                    ),
 
-                      // 4. Yellow circular Start medallion (Birth)
-                      Positioned(
-                        left: startPos.dx - _medallionSize / 2,
-                        top: startPos.dy - _medallionSize / 2,
-                        width: _medallionSize,
-                        height: _medallionSize,
-                        child: GestureDetector(
-                          onTap: () => _showMedallionDialog(isStart: true),
-                          child: _BoardMedallion(
-                            color: _medallionYellow,
-                            title: 'Start',
-                            subtitle: 'Birth · 0',
+                  // 3. Black circular numbered milestone badges
+                  for (final tile in tiles)
+                    Positioned(
+                      left: tile.badgePos.dx - 14,
+                      top: tile.badgePos.dy - 14,
+                      width: 28,
+                      height: 28,
+                      child: GestureDetector(
+                        onTap: () => _showTileDetailDialog(tile),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: tile.isSelected
+                                ? OmoriColors.dreamIndigo
+                                : (tile.isDone || tile.isCurrent
+                                      ? OmoriColors.ink
+                                      : OmoriColors.mutedInk.withValues(
+                                          alpha: 0.55,
+                                        )),
+                            border: Border.all(
+                              color: OmoriColors.paper,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Text(
+                            '${tile.index + 1}',
+                            style: OmoriTheme.hand(
+                              size: 11.5,
+                              weight: FontWeight.w700,
+                              height: 1.0,
+                              color: OmoriColors.paper,
+                            ),
                           ),
                         ),
                       ),
+                    ),
 
-                      // 5. Yellow circular Finish medallion (Target Age)
-                      Positioned(
-                        left: endPos.dx - _medallionSize / 2,
-                        top: endPos.dy - _medallionSize / 2,
-                        width: _medallionSize,
-                        height: _medallionSize,
-                        child: GestureDetector(
-                          onTap: () => _showMedallionDialog(isStart: false),
-                          child: _BoardMedallion(
-                            color: _medallionYellow,
-                            title: 'The Rain',
-                            subtitle: 'Age ${widget.targetAge}',
-                          ),
-                        ),
+                  // 4. Yellow circular Start medallion (Birth)
+                  Positioned(
+                    left: startPos.dx - _medallionSize / 2,
+                    top: startPos.dy - _medallionSize / 2,
+                    width: _medallionSize,
+                    height: _medallionSize,
+                    child: GestureDetector(
+                      onTap: () => _showMedallionDialog(isStart: true),
+                      child: _BoardMedallion(
+                        color: _medallionYellow,
+                        title: 'Start',
+                        subtitle: 'Birth · 0',
                       ),
-                    ],
+                    ),
                   ),
-                ),
+
+                  // 5. Yellow circular Finish medallion (Target Age)
+                  Positioned(
+                    left: endPos.dx - _medallionSize / 2,
+                    top: endPos.dy - _medallionSize / 2,
+                    width: _medallionSize,
+                    height: _medallionSize,
+                    child: GestureDetector(
+                      onTap: () => _showMedallionDialog(isStart: false),
+                      child: _BoardMedallion(
+                        color: _medallionYellow,
+                        title: 'The Rain',
+                        subtitle: 'Age ${widget.targetAge}',
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-
-            if (widget.ending case final ending?)
-              Positioned(
-                left: 12,
-                right: 12,
-                top: 8,
-                child: Center(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: OmoriColors.ink,
-                      foregroundColor: OmoriColors.paper,
-                    ),
-                    onPressed: () => _showMedallionDialog(isStart: false),
-                    child: Text(
-                      '${_endingTitle(ending)} — read it',
-                      textAlign: TextAlign.center,
-                      style: OmoriTheme.hand(
-                        size: 15,
-                        color: OmoriColors.paper,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-            // Quiet floating hint pill at bottom
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 14,
-              child: IgnorePointer(
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: OmoriColors.paper.withValues(alpha: 0.88),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'drag to pan • pinch/scroll to zoom • click any tile for details',
-                      style: OmoriTheme.hand(
-                        size: 14,
-                        color: OmoriColors.mutedInk,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         );
       },
+    );
+
+    // The ending button and hint sit beside the board, never over its tiles.
+    return LayoutBuilder(
+      builder: (context, space) => Column(
+        children: [
+          if (widget.ending case final ending?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: OmoriColors.ink,
+                  foregroundColor: OmoriColors.paper,
+                ),
+                onPressed: () => _showMedallionDialog(isStart: false),
+                child: Text(
+                  '${_endingTitle(ending)} — read it',
+                  textAlign: TextAlign.center,
+                  style: OmoriTheme.hand(size: 15, color: OmoriColors.paper),
+                ),
+              ),
+            ),
+          Expanded(child: ClipRect(child: board)),
+          if (space.maxHeight >= 420)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+              child: Text(
+                'drag to pan • pinch/scroll to zoom • click any tile for details',
+                textAlign: TextAlign.center,
+                style: OmoriTheme.hand(size: 14, color: OmoriColors.mutedInk),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

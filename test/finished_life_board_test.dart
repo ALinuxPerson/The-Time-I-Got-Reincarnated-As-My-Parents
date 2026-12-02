@@ -36,7 +36,7 @@ void main() {
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(find.text('MEMORY TIMELINE'), findsNothing);
     expect(find.text('Live Another Life'), findsOneWidget);
-    expect(find.text('Return to White Space'), findsOneWidget);
+    expect(find.text('Return to Title'), findsOneWidget);
 
     await tester.tap(find.text('Ending A • Dream achieved — read it'));
     await tester.pumpAndSettle();

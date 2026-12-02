@@ -10,6 +10,7 @@ import '../services/sound_service.dart';
 import '../theme/omori_theme.dart';
 import '../widgets/life_stage_choice_stage.dart';
 import '../widgets/message_choice_stage.dart';
+import '../widgets/scroll_cue.dart';
 import '../widgets/sketchy_widgets.dart';
 import 'ending_screen.dart';
 import 'live_roadmap_screen.dart';
@@ -25,6 +26,7 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   final _customChoiceController = TextEditingController();
+  final _stageScroll = ScrollController();
   final _aiService = AiService();
   final _music = GameplayMusic();
   ModalRoute<dynamic>? _gameRoute;
@@ -69,6 +71,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _music.dispose();
     _customChoiceController.dispose();
+    _stageScroll.dispose();
     super.dispose();
   }
 
@@ -162,6 +165,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final scenario = _scenarios[_nextScenarioIndex];
     final ageAtDecision = _milestoneAges[_nextScenarioIndex];
 
+    _scrollToTop();
     setState(() {
       _submitting = true;
       _optionsOpen = false;
@@ -229,12 +233,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// A new moment starts from the top, character and stats included.
+  void _scrollToTop() {
+    if (_stageScroll.hasClients) _stageScroll.jumpTo(0);
+  }
+
   void _continueFromReaction() {
     SoundService.playUi(UiSound.advance);
     if (!_hasMoreScenarios) {
       _goToEnding();
       return;
     }
+    _scrollToTop();
     setState(() {
       _activeReactionBeat = null;
       _optionsOpen = false;
@@ -333,7 +343,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final currentMood = _currentMood();
     final media = MediaQuery.of(context);
     final leftReserve = WindowSceneBackground.characterColumnWidth(
-      media.size.width - media.padding.horizontal,
+      Size(
+        media.size.width - media.viewPadding.horizontal,
+        media.size.height - media.viewPadding.vertical,
+      ),
     );
     final hud = _CharacterHud(
       age: currentAge,
@@ -350,11 +363,23 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final stageKind = scenario == null
         ? null
         : lifeStageChoiceKindFor(scenario);
-    final dimScene =
-        showMessages || stageKind == LifeStageChoiceKind.phoneCall;
+    final dimScene = showMessages || stageKind == LifeStageChoiceKind.phoneCall;
     final toolbarInk = dimScene ? const Color(0xFFF4F8FF) : OmoriColors.ink;
     // No left column for the character, so it shares a header with the stats.
     final compact = leftReserve == 0;
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: _CompactHeader(
+        age: currentAge,
+        mood: currentMood,
+        sex: _player!.sex,
+        hud: hud,
+      ),
+    );
+    // The chat keeps its own composer pinned, so on short screens or while
+    // typing it needs the header's room.
+    final chatHeader =
+        compact && media.viewInsets.bottom == 0 && media.size.height >= 700;
 
     return Scaffold(
       backgroundColor: OmoriColors.whiteSpace,
@@ -398,16 +423,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                if (compact)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                    child: _CompactHeader(
-                      age: currentAge,
-                      mood: currentMood,
-                      sex: _player!.sex,
-                      hud: hud,
-                    ),
-                  ),
+                if (showMessages && chatHeader) header,
 
                 if (showMessages)
                   Expanded(
@@ -429,72 +445,79 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   )
                 else
                   Expanded(
-                    // Replies append below a scene, so those stay top-anchored.
-                    child: Align(
-                      alignment: stageKind == null
-                          ? Alignment.center
-                          : Alignment.topCenter,
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: stageKind == null ? 30 : 12,
-                          vertical: stageKind != null
-                              ? 8
-                              : (compact ? 4 : 24),
-                        ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 580),
-                            switchInCurve: Curves.easeInOutSine,
-                            switchOutCurve: Curves.easeInOutSine,
-                            child: _submitting
-                                ? Center(
-                                    key: const ValueKey('stage_submitting'),
-                                    child: Text(
-                                      '...',
-                                      style: OmoriTheme.hand(
-                                        size: 26,
-                                        color: OmoriColors.mutedInk,
-                                      ),
-                                    ),
-                                  )
-                                : _activeReactionBeat != null
-                                ? KeyedSubtree(
-                                    key: ValueKey(
-                                      'stage_reaction_${_activeReactionBeat!.decision.decisionId}',
-                                    ),
-                                    child: _buildReactionBeat(
-                                      _activeReactionBeat!,
-                                    ),
-                                  )
-                                : _hasMoreScenarios
-                                ? KeyedSubtree(
-                                    key: ValueKey(
-                                      'stage_scenario_${_scenarios[_nextScenarioIndex].scenarioId}',
-                                    ),
-                                    child: stageKind == null
-                                        ? _buildScenarioStage(
-                                            _scenarios[_nextScenarioIndex],
-                                          )
-                                        : LifeStageChoiceStage(
-                                            kind: stageKind,
-                                            scenario:
-                                                _scenarios[_nextScenarioIndex],
-                                            contactName: _player!.name,
-                                            onSubmit: _submitDecision,
+                    // On narrow screens the header scrolls with the story, so
+                    // replies can use the whole height.
+                    child: ScrollCue(
+                      controller: _stageScroll,
+                      // Replies append below a scene, so those stay
+                      // top-anchored, as does everything under a header.
+                      center: stageKind == null && !compact,
+                      child: Column(
+                        children: [
+                          if (compact) header,
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: stageKind == null ? 30 : 12,
+                              vertical: stageKind != null
+                                  ? 8
+                                  : (compact ? 4 : 24),
+                            ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 480),
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 580),
+                                switchInCurve: Curves.easeInOutSine,
+                                switchOutCurve: Curves.easeInOutSine,
+                                child: _submitting
+                                    ? Center(
+                                        key: const ValueKey('stage_submitting'),
+                                        child: Text(
+                                          '...',
+                                          style: OmoriTheme.hand(
+                                            size: 26,
+                                            color: OmoriColors.mutedInk,
                                           ),
-                                  )
-                                : Text(
-                                    key: const ValueKey('stage_done'),
-                                    'Age ${session.targetAge} arrives.\nThe sky turns gray with rain...',
-                                    textAlign: TextAlign.center,
-                                    style: OmoriTheme.hand(
-                                      size: 21,
-                                      height: 1.5,
-                                    ),
-                                  ),
+                                        ),
+                                      )
+                                    : _activeReactionBeat != null
+                                    ? KeyedSubtree(
+                                        key: ValueKey(
+                                          'stage_reaction_${_activeReactionBeat!.decision.decisionId}',
+                                        ),
+                                        child: _buildReactionBeat(
+                                          _activeReactionBeat!,
+                                        ),
+                                      )
+                                    : _hasMoreScenarios
+                                    ? KeyedSubtree(
+                                        key: ValueKey(
+                                          'stage_scenario_${_scenarios[_nextScenarioIndex].scenarioId}',
+                                        ),
+                                        child: stageKind == null
+                                            ? _buildScenarioStage(
+                                                _scenarios[_nextScenarioIndex],
+                                              )
+                                            : LifeStageChoiceStage(
+                                                kind: stageKind,
+                                                scenario:
+                                                    _scenarios[_nextScenarioIndex],
+                                                contactName: _player!.name,
+                                                onSubmit: _submitDecision,
+                                              ),
+                                      )
+                                    : Text(
+                                        key: const ValueKey('stage_done'),
+                                        'Age ${session.targetAge} arrives.\nThe sky turns gray with rain...',
+                                        textAlign: TextAlign.center,
+                                        style: OmoriTheme.hand(
+                                          size: 21,
+                                          height: 1.5,
+                                        ),
+                                      ),
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
@@ -511,7 +534,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Scenario title & typewriter narrative floating alone in White Space
+        // Scenario title & typewriter narrative floating alone on the page
         Text(
           scenario.title,
           textAlign: TextAlign.center,
@@ -709,13 +732,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           child: TextButton(
             onPressed: _continueFromReaction,
             child: Text(
-              _hasMoreScenarios
-                  ? 'continue →'
-                  : 'age ${_session!.targetAge} →',
-              style: OmoriTheme.hand(
-                size: 19,
-                color: OmoriColors.dreamIndigo,
-              ),
+              _hasMoreScenarios ? 'continue →' : 'age ${_session!.targetAge} →',
+              style: OmoriTheme.hand(size: 19, color: OmoriColors.dreamIndigo),
             ),
           ),
         ),

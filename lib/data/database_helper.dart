@@ -358,14 +358,29 @@ class DatabaseHelper {
     if (all.length <= 8) return all;
 
     // Sample evenly across life stages so the run stays 8 pivotal moments.
+    // Adulthood has two screens of its own, so only its first moment takes part
+    // in the sampling and any later one is added afterwards.
+    final laterAdult = all
+        .where((s) => s.ageStage == 'Adulthood')
+        .skip(1)
+        .toList();
+    final pool = all.where((s) => !laterAdult.contains(s)).toList();
     final selected = <Scenario>[];
-    final step = (all.length - 1) / 7.0;
+    final step = (pool.length - 1) / 7.0;
     final usedIndices = <int>{};
     for (int i = 0; i < 8; i++) {
-      final idx = (i * step).round().clamp(0, all.length - 1);
+      final idx = (i * step).round().clamp(0, pool.length - 1);
       if (usedIndices.add(idx)) {
-        selected.add(all[idx]);
+        selected.add(pool[idx]);
       }
+    }
+    // Each one replaces the latest moment from a life stage seen twice.
+    for (final extra in laterAdult) {
+      final repeated = selected.lastIndexWhere(
+        (s) => selected.where((o) => o.ageStage == s.ageStage).length > 1,
+      );
+      if (repeated >= 0) selected.removeAt(repeated);
+      selected.add(extra);
     }
     return selected;
   }

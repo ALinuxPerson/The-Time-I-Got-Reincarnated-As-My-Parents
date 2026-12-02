@@ -78,7 +78,7 @@ class ArtworkImage extends StatelessWidget {
   }
 }
 
-/// Hand-drawn sketchy ink box inspired by OMORI's dialogue & menu frames.
+/// Hand-drawn sketchy ink box for dialogue and menu frames.
 class SketchBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -169,7 +169,7 @@ class _SketchBoxPainter extends CustomPainter {
   }
 }
 
-/// Pressable OMORI-style menu/choice button.
+/// Pressable sketchbook menu/choice button.
 class SketchButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -482,170 +482,6 @@ class _TypewriterTextState extends State<TypewriterText> {
   }
 }
 
-/// Iconic OMORI hanging lightbulb — black void in White Space, or warmly lit
-/// with glowing pastel-gold rays during rebirth.
-class HangingLightbulb extends StatelessWidget {
-  final double cordHeight;
-  final Color color;
-  final bool lit;
-
-  const HangingLightbulb({
-    super.key,
-    this.cordHeight = 64,
-    this.color = OmoriColors.ink,
-    this.lit = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: lit ? 112 : 48,
-      height: cordHeight + (lit ? 64 : 46),
-      child: CustomPaint(
-        painter: _LightbulbPainter(
-          cordHeight: cordHeight,
-          color: color,
-          lit: lit,
-        ),
-      ),
-    );
-  }
-}
-
-class _LightbulbPainter extends CustomPainter {
-  final double cordHeight;
-  final Color color;
-  final bool lit;
-
-  const _LightbulbPainter({
-    required this.cordHeight,
-    required this.color,
-    required this.lit,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final linePaint = Paint()
-      ..color = color
-      ..strokeWidth = 2.0
-      ..style = PaintingStyle.stroke;
-
-    // Cord
-    canvas.drawLine(Offset(cx, 0), Offset(cx, cordHeight), linePaint);
-
-    // Socket
-    final socketRect = Rect.fromCenter(
-      center: Offset(cx, cordHeight + 5),
-      width: 12,
-      height: 10,
-    );
-    canvas.drawRect(socketRect, Paint()..color = color);
-
-    final bulbCenter = Offset(cx, cordHeight + 25);
-
-    if (lit) {
-      // Soft luminous golden-pastel radial glow behind the lit bulb
-      final glowRect = Rect.fromCircle(center: bulbCenter, radius: 52);
-      final glowGradient = const RadialGradient(
-        colors: [
-          Color(0xCCFFF3A6),
-          Color(0x66FFE08A),
-          Color(0x28FFB3D9),
-          Color(0x00FFF3A6),
-        ],
-        stops: [0.0, 0.38, 0.70, 1.0],
-      );
-      canvas.drawCircle(
-        bulbCenter,
-        52,
-        Paint()..shader = glowGradient.createShader(glowRect),
-      );
-
-      // Gentle sun-like light rays
-      final rayPaint = Paint()
-        ..color = const Color(0xFFFFC94A).withValues(alpha: 0.72)
-        ..strokeWidth = 1.8
-        ..strokeCap = StrokeCap.round;
-      const rayCount = 8;
-      for (int i = 0; i < rayCount; i++) {
-        final angle = (i * math.pi * 2 / rayCount) + math.pi / 8;
-        final start = Offset(
-          bulbCenter.dx + math.cos(angle) * 21,
-          bulbCenter.dy + math.sin(angle) * 21,
-        );
-        final end = Offset(
-          bulbCenter.dx + math.cos(angle) * 30,
-          bulbCenter.dy + math.sin(angle) * 30,
-        );
-        canvas.drawLine(start, end, rayPaint);
-      }
-
-      // Warm glowing bulb fill
-      final bulbRect = Rect.fromCircle(center: bulbCenter, radius: 15);
-      final bulbFill = const RadialGradient(
-        colors: [
-          Color(0xFFFFFFFF),
-          Color(0xFFFFF5B8),
-          Color(0xFFFFD86B),
-        ],
-        stops: [0.0, 0.55, 1.0],
-      );
-      canvas.drawCircle(
-        bulbCenter,
-        15,
-        Paint()..shader = bulbFill.createShader(bulbRect),
-      );
-
-      // Crisp sketchy outline
-      canvas.drawCircle(
-        bulbCenter,
-        15,
-        Paint()
-          ..color = const Color(0xFFD9941E)
-          ..strokeWidth = 1.8
-          ..style = PaintingStyle.stroke,
-      );
-
-      // Bright glowing inner filament
-      final filamentPaint = Paint()
-        ..color = const Color(0xFFE08E1B)
-        ..strokeWidth = 1.6
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
-      final filament = Path()
-        ..moveTo(cx - 4, cordHeight + 16)
-        ..lineTo(cx - 2, cordHeight + 26)
-        ..lineTo(cx, cordHeight + 23)
-        ..lineTo(cx + 2, cordHeight + 26)
-        ..lineTo(cx + 4, cordHeight + 16);
-      canvas.drawPath(filament, filamentPaint);
-    } else {
-      // Bulb silhouette (black filled like OMORI's White Space bulb)
-      canvas.drawCircle(bulbCenter, 15, Paint()..color = color);
-
-      // Subtle white inner filament doodle
-      final filamentPaint = Paint()
-        ..color = OmoriColors.whiteSpace
-        ..strokeWidth = 1.4
-        ..style = PaintingStyle.stroke;
-      final filament = Path()
-        ..moveTo(cx - 4, cordHeight + 16)
-        ..lineTo(cx - 2, cordHeight + 26)
-        ..lineTo(cx, cordHeight + 23)
-        ..lineTo(cx + 2, cordHeight + 26)
-        ..lineTo(cx + 4, cordHeight + 16);
-      canvas.drawPath(filament, filamentPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _LightbulbPainter oldDelegate) =>
-      oldDelegate.cordHeight != cordHeight ||
-      oldDelegate.color != color ||
-      oldDelegate.lit != lit;
-}
-
 /// Framed pixel/sketchbook scene illustration with bounded desktop-safe sizing.
 class SketchImageFrame extends StatelessWidget {
   final String assetPath;
@@ -705,7 +541,7 @@ class SketchImageFrame extends StatelessWidget {
   }
 }
 
-/// Stardew x OMORI portrait adapting to age stage & mood, with painted fallback.
+/// Sketchbook portrait adapting to age stage & mood, with painted fallback.
 class OmoriPortrait extends StatelessWidget {
   final String ageStage;
   final String mood;
@@ -821,7 +657,7 @@ class _PortraitPainter extends CustomPainter {
         ..lineTo(cx + r * 0.9, cy - r * 0.35);
       canvas.drawPath(hair, ink);
     } else {
-      // Longer, sharper OMORI-style bangs for teen / young adult / adulthood
+      // Longer, sharper bangs for teen / young adult / adulthood
       final hair = Path()
         ..moveTo(cx - r * 1.02, cy + r * 0.1)
         ..quadraticBezierTo(cx - r * 1.05, cy - r * 1.15, cx, cy - r * 1.12)
@@ -931,7 +767,7 @@ class _PortraitPainter extends CustomPainter {
       oldDelegate.ageStage != ageStage || oldDelegate.mood != mood;
 }
 
-/// Compact 2x2 BitLife-style stat bars dressed in Stardew x OMORI ink framing.
+/// Compact 2x2 BitLife-style stat bars with hand-drawn ink framing.
 class LifeStatsStrip extends StatelessWidget {
   final int happiness;
   final int health;
@@ -1633,8 +1469,15 @@ class WindowSceneBackground extends StatelessWidget {
     required this.child,
   });
 
-  static double characterColumnWidth(double width) =>
-      width >= 640 ? width * 0.25 : 0;
+  /// Width of the left character column, or 0 when the character and stats go
+  /// above the story instead. [screen] excludes the safe areas but not the
+  /// keyboard, so opening it never flips the layout.
+  static double characterColumnWidth(Size screen) {
+    final shortLandscape =
+        screen.width >= 520 && screen.width > screen.height * 1.4;
+    if (screen.width < 640 && !shortLandscape) return 0;
+    return math.max(screen.width * 0.25, 150);
+  }
 
   static String ageBucket(int age) {
     if (age <= 2) return 'infancy';
@@ -1659,30 +1502,25 @@ class WindowSceneBackground extends StatelessWidget {
 
   static const String backgroundAsset = 'assets/images/background.png';
 
-  /// Teenagers who chose a sex get an animated school-uniform sprite; every
-  /// other age and choice uses the still artwork.
+  /// Picks the full-body sprite for the current age, character option and mood.
   static String characterAssetForAge(
     int age,
     String mood, {
     String sex = 'Unspecified',
   }) {
-    if (age <= 2) return childSpriteAssetForMood(mood);
-
     final stage = ageBucket(age);
-    final pupil = switch (sex) {
+    final character = switch (sex) {
       'Male' => 'boy',
       'Female' => 'girl',
-      _ => null,
+      'Non-binary' => 'nonbinary',
+      _ => 'undisclosed',
     };
-    if (stage != 'teen' || pupil == null) {
-      return 'assets/images/window/standing_$stage.png';
-    }
-
-    final pose = switch (normalizedMood(mood)) {
-      'happy' || 'proud' => 'happy',
+    final pose = switch ((stage, normalizedMood(mood))) {
+      (_, 'happy' || 'proud') => 'happy',
+      ('infancy', 'quiet' || 'anxious' || 'sad') => 'cry',
       _ => 'idle',
     };
-    return 'assets/images/window/${pupil}_teen_$pose.webp';
+    return 'assets/images/window/${character}_${stage}_$pose.webp';
   }
 
   List<Color> _fallbackSkyColors(String m) {
@@ -1719,12 +1557,18 @@ class WindowSceneBackground extends StatelessWidget {
     final m = normalizedMood(mood);
     final isDarkSky = m == 'quiet' || m == 'anxious' || m == 'sad';
     final insets = MediaQuery.paddingOf(context);
+    final viewPadding = MediaQuery.viewPaddingOf(context);
+    final screen = MediaQuery.sizeOf(context);
+    final columnWidth = characterColumnWidth(
+      Size(
+        screen.width - viewPadding.horizontal,
+        screen.height - viewPadding.vertical,
+      ),
+    );
+    final wide = columnWidth > 0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth - insets.horizontal;
-        final columnWidth = characterColumnWidth(width);
-        final wide = columnWidth > 0;
 
         return Stack(
           fit: StackFit.expand,
@@ -1793,27 +1637,45 @@ class WindowSceneBackground extends StatelessWidget {
                 bottom: insets.bottom + 12,
                 width: columnWidth,
               child: IgnorePointer(
-                child: Column(
-                  children: [
-                    if (characterHud case final hud?)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 280),
-                          child: hud,
+                child: LayoutBuilder(
+                  builder: (context, column) => Column(
+                    children: [
+                      if (characterHud case final hud?)
+                        // Shrinks to fit when the window or keyboard leaves
+                        // too little height.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: math.max(column.maxHeight, 0),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: math.min(columnWidth, 304),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  0,
+                                  12,
+                                  12,
+                                ),
+                                child: hud,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: StandingCharacter(
+                            age: age,
+                            mood: mood,
+                            sex: sex,
+                          ),
                         ),
                       ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: StandingCharacter(
-                          age: age,
-                          mood: mood,
-                          sex: sex,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1861,7 +1723,6 @@ class StandingCharacter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = WindowSceneBackground.normalizedMood(mood);
-    final stage = WindowSceneBackground.ageBucket(age);
     final asset = WindowSceneBackground.characterAssetForAge(age, m, sex: sex);
 
     return AnimatedSwitcher(
@@ -1869,14 +1730,11 @@ class StandingCharacter extends StatelessWidget {
       switchInCurve: Curves.easeInOutSine,
       switchOutCurve: Curves.easeInOutSine,
       child: ColorFiltered(
-        key: ValueKey('standing_${stage}_$m'),
+        key: ValueKey((asset, m)),
         colorFilter: ColorFilter.mode(_characterMoodTint(m), BlendMode.srcATop),
         child: ArtworkImage(
           assetPath: asset,
-          // Keep the animated pixel art crisp when it is scaled up.
-          filterQuality: asset.endsWith('.webp')
-              ? FilterQuality.none
-              : FilterQuality.medium,
+          filterQuality: FilterQuality.none,
           fit: BoxFit.contain,
           alignment: Alignment.bottomCenter,
           width: double.infinity,

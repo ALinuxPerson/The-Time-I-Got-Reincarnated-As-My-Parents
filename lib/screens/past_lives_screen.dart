@@ -104,35 +104,43 @@ class _PastLivesScreenState extends State<PastLivesScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                item.player.name,
-                                style: OmoriTheme.hand(
-                                  size: 22,
-                                  weight: FontWeight.w700,
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                color: achieved
-                                    ? OmoriColors.dreamIndigo
-                                    : OmoriColors.ink,
-                                child: Text(
-                                  achieved
-                                      ? 'DREAM ACHIEVED'
-                                      : 'DREAM UNFULFILLED',
-                                  style: OmoriTheme.pixel(
-                                    size: 14,
-                                    color: OmoriColors.paper,
+                          // The badge drops below a name too long to share
+                          // its line.
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  item.player.name,
+                                  style: OmoriTheme.hand(
+                                    size: 22,
+                                    weight: FontWeight.w700,
                                   ),
                                 ),
-                              ),
-                            ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  color: achieved
+                                      ? OmoriColors.dreamIndigo
+                                      : OmoriColors.ink,
+                                  child: Text(
+                                    achieved
+                                        ? 'DREAM ACHIEVED'
+                                        : 'DREAM UNFULFILLED',
+                                    style: OmoriTheme.pixel(
+                                      size: 14,
+                                      color: OmoriColors.paper,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 4),
                           Text(

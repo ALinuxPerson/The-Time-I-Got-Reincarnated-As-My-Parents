@@ -70,6 +70,14 @@ class _MessageChoiceStageState extends State<MessageChoiceStage> {
   Widget build(BuildContext context) {
     final scenario = widget.scenario;
 
+    return LayoutBuilder(
+      // A short panel keeps its room for the messages, not the contact card.
+      builder: (context, panel) =>
+          _buildPanel(scenario, short: panel.maxHeight < 360),
+    );
+  }
+
+  Widget _buildPanel(Scenario scenario, {required bool short}) {
     return Material(
       color: _panel,
       borderRadius: BorderRadius.circular(24),
@@ -78,32 +86,34 @@ class _MessageChoiceStageState extends State<MessageChoiceStage> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
+              padding: EdgeInsets.fromLTRB(16, short ? 8 : 18, 16, 14),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final bubbleWidth = constraints.maxWidth * 0.88;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: ClipOval(
-                          child: ArtworkImage(
-                            assetPath: characterPortraitAssetForStage(
-                              scenario.ageStage,
-                              'neutral',
-                            ),
-                            width: 70,
-                            height: 70,
-                            fallbackBuilder: (_) => const CircleAvatar(
-                              radius: 35,
-                              backgroundColor: _blue,
-                              foregroundColor: _light,
-                              child: Icon(Icons.person_outline_rounded),
+                      if (!short) ...[
+                        Center(
+                          child: ClipOval(
+                            child: ArtworkImage(
+                              assetPath: characterPortraitAssetForStage(
+                                scenario.ageStage,
+                                'neutral',
+                              ),
+                              width: 70,
+                              height: 70,
+                              fallbackBuilder: (_) => const CircleAvatar(
+                                radius: 35,
+                                backgroundColor: _blue,
+                                foregroundColor: _light,
+                                child: Icon(Icons.person_outline_rounded),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
+                        const SizedBox(height: 10),
+                      ],
                       Semantics(
                         header: true,
                         child: Text(
@@ -115,16 +125,18 @@ class _MessageChoiceStageState extends State<MessageChoiceStage> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        scenario.title,
-                        textAlign: TextAlign.center,
-                        style: _messageStyle.copyWith(
-                          color: _muted,
-                          fontSize: 14,
+                      if (!short) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          scenario.title,
+                          textAlign: TextAlign.center,
+                          style: _messageStyle.copyWith(
+                            color: _muted,
+                            fontSize: 14,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 24),
+                      ],
+                      SizedBox(height: short ? 8 : 24),
                       if (scenario.description.isNotEmpty)
                         Align(
                           alignment: AlignmentDirectional.centerStart,
