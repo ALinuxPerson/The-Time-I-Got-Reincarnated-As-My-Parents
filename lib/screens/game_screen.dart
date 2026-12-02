@@ -361,6 +361,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       body: WindowSceneBackground(
         age: currentAge,
         mood: currentMood,
+        sex: _player!.sex,
         dimmed: dimScene,
         characterHud: leftReserve > 0 ? hud : null,
         child: SafeArea(
@@ -403,6 +404,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                     child: _CompactHeader(
                       age: currentAge,
                       mood: currentMood,
+                      sex: _player!.sex,
                       hud: hud,
                     ),
                   ),
@@ -726,11 +728,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 class _CompactHeader extends StatelessWidget {
   final int age;
   final String mood;
+  final String sex;
   final Widget hud;
 
   const _CompactHeader({
     required this.age,
     required this.mood,
+    required this.sex,
     required this.hud,
   });
 
@@ -750,7 +754,7 @@ class _CompactHeader extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   width: characterWidth,
-                  child: StandingCharacter(age: age, mood: mood),
+                  child: StandingCharacter(age: age, mood: mood, sex: sex),
                 ),
                 Padding(
                   padding: EdgeInsets.only(left: characterWidth + 8),

@@ -39,6 +39,7 @@ class ArtworkImage extends StatelessWidget {
   final double? width;
   final double? height;
   final WidgetBuilder? fallbackBuilder;
+  final FilterQuality filterQuality;
 
   const ArtworkImage({
     super.key,
@@ -48,6 +49,7 @@ class ArtworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.fallbackBuilder,
+    this.filterQuality = FilterQuality.medium,
   });
 
   @override
@@ -68,6 +70,7 @@ class ArtworkImage extends StatelessWidget {
       alignment: alignment,
       width: width,
       height: height,
+      filterQuality: filterQuality,
       errorBuilder: fallbackBuilder == null
           ? null
           : (context, _, _) => fallbackBuilder!(context),
@@ -1615,6 +1618,7 @@ class _SpaceParticlesPainter extends CustomPainter {
 class WindowSceneBackground extends StatelessWidget {
   final int age;
   final String mood;
+  final String sex;
   final bool dimmed;
   final Widget? characterHud;
   final Widget child;
@@ -1623,6 +1627,7 @@ class WindowSceneBackground extends StatelessWidget {
     super.key,
     required this.age,
     required this.mood,
+    this.sex = 'Unspecified',
     this.dimmed = false,
     this.characterHud,
     required this.child,
@@ -1654,9 +1659,31 @@ class WindowSceneBackground extends StatelessWidget {
 
   static const String backgroundAsset = 'assets/images/background.png';
 
-  static String characterAssetForAge(int age, String mood) => age <= 2
-      ? childSpriteAssetForMood(mood)
-      : 'assets/images/window/standing_${ageBucket(age)}.png';
+  /// Teenagers who chose a sex get an animated school-uniform sprite; every
+  /// other age and choice uses the still artwork.
+  static String characterAssetForAge(
+    int age,
+    String mood, {
+    String sex = 'Unspecified',
+  }) {
+    if (age <= 2) return childSpriteAssetForMood(mood);
+
+    final stage = ageBucket(age);
+    final pupil = switch (sex) {
+      'Male' => 'boy',
+      'Female' => 'girl',
+      _ => null,
+    };
+    if (stage != 'teen' || pupil == null) {
+      return 'assets/images/window/standing_$stage.png';
+    }
+
+    final pose = switch (normalizedMood(mood)) {
+      'happy' || 'proud' => 'happy',
+      _ => 'idle',
+    };
+    return 'assets/images/window/${pupil}_teen_$pose.webp';
+  }
 
   List<Color> _fallbackSkyColors(String m) {
     switch (m) {
@@ -1779,7 +1806,11 @@ class WindowSceneBackground extends StatelessWidget {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: StandingCharacter(age: age, mood: mood),
+                        child: StandingCharacter(
+                          age: age,
+                          mood: mood,
+                          sex: sex,
+                        ),
                       ),
                     ),
                   ],
@@ -1801,8 +1832,14 @@ class WindowSceneBackground extends StatelessWidget {
 class StandingCharacter extends StatelessWidget {
   final int age;
   final String mood;
+  final String sex;
 
-  const StandingCharacter({super.key, required this.age, required this.mood});
+  const StandingCharacter({
+    super.key,
+    required this.age,
+    required this.mood,
+    this.sex = 'Unspecified',
+  });
 
   Color _characterMoodTint(String m) {
     switch (m) {
@@ -1825,6 +1862,7 @@ class StandingCharacter extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = WindowSceneBackground.normalizedMood(mood);
     final stage = WindowSceneBackground.ageBucket(age);
+    final asset = WindowSceneBackground.characterAssetForAge(age, m, sex: sex);
 
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 650),
@@ -1834,7 +1872,11 @@ class StandingCharacter extends StatelessWidget {
         key: ValueKey('standing_${stage}_$m'),
         colorFilter: ColorFilter.mode(_characterMoodTint(m), BlendMode.srcATop),
         child: ArtworkImage(
-          assetPath: WindowSceneBackground.characterAssetForAge(age, m),
+          assetPath: asset,
+          // Keep the animated pixel art crisp when it is scaled up.
+          filterQuality: asset.endsWith('.webp')
+              ? FilterQuality.none
+              : FilterQuality.medium,
           fit: BoxFit.contain,
           alignment: Alignment.bottomCenter,
           width: double.infinity,

@@ -43,6 +43,8 @@ The game uses `assets/images/background.png` behind the character. Standing spri
 | `assets/images/window/standing_childhood.png` | 5:9 (`500×900`, transparent PNG) | Age: Childhood (3–10) | Full-height standing child portrait in striped sweater and sneakers in the left fourth of `GameScreen`. |
 | `assets/images/window/standing_teen.png` | 5:9 (`500×900`, transparent PNG) | Age: Teen (11–17) | Full-height standing teen portrait in oversized hoodie in the left fourth of `GameScreen`. |
 | `assets/images/window/standing_adult.png` | 5:9 (`500×900`, transparent PNG) | Age: Adult (18+) | Full-height standing young adult portrait in long coat holding a sketchbook in the left fourth of `GameScreen`. |
+| `assets/images/window/boy_teen_{idle,happy}.webp` | `154×367`, animated WebP, 6 frames | Age: Teen (11–17), Male | Schoolboy in a blazer. `happy` shows for happy and proud moods, `idle` otherwise. |
+| `assets/images/window/girl_teen_{idle,happy}.webp` | `137×219`, animated WebP, 6 frames | Age: Teen (11–17), Female | Schoolgirl with a ribbon and pleated skirt. Same mood rule. Other sex choices keep `standing_teen.png`. |
 
 ---
 
