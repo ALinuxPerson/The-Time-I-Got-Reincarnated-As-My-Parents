@@ -37,6 +37,10 @@ void main() {
     );
     final bars = find.byType(LinearProgressIndicator);
     expect(
+      tester.getCenter(find.byTooltip('No response yet')).dx,
+      lessThan(tester.getCenter(find.byTooltip('Life Board')).dx),
+    );
+    expect(
       tester
           .widget<WindowSceneBackground>(find.byType(WindowSceneBackground))
           .dimmed,
@@ -85,6 +89,45 @@ void main() {
       greaterThan(tester.getBottomLeft(bars.last).dy),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the recorded source next to the Life Board', (tester) async {
+    final database = DatabaseHelper.instance;
+    final usedFallbackFonts = OmoriTheme.useSystemFallbackFonts;
+    OmoriTheme.useSystemFallbackFonts = true;
+    addTearDown(() {
+      DatabaseHelper.instance = database;
+      OmoriTheme.useSystemFallbackFonts = usedFallbackFonts;
+    });
+
+    for (final (generatedByAi, tooltip, icon) in [
+      (true, 'AI-generated response', Icons.auto_awesome_rounded),
+      (false, 'Offline response', Icons.cloud_off_outlined),
+      (null, 'Response source unavailable', Icons.auto_awesome_outlined),
+    ]) {
+      DatabaseHelper.instance = _GameHudDatabase(
+        lastAnalysis: AiAnalysis(
+          decisionId: 1,
+          interpretation: 'A defining moment.',
+          childReaction: 'They smile.',
+          generatedByAi: generatedByAi,
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: const GameScreen(sessionId: 1)),
+      );
+      await tester.pump();
+      final status = find.byTooltip(tooltip);
+      expect(status, findsOneWidget);
+      expect(
+        find.descendant(of: status, matching: find.byIcon(icon)),
+        findsOneWidget,
+      );
+      expect(
+        tester.getCenter(status).dx,
+        lessThan(tester.getCenter(find.byTooltip('Life Board')).dx),
+      );
+    }
   });
 
   testWidgets('shuffles the replies between visits', (tester) async {
@@ -148,9 +191,10 @@ void main() {
 }
 
 class _GameHudDatabase implements DatabaseHelper {
-  _GameHudDatabase({this.sex = 'Unspecified'});
+  _GameHudDatabase({this.sex = 'Unspecified', this.lastAnalysis});
 
   final String sex;
+  final AiAnalysis? lastAnalysis;
 
   @override
   Future<GameSession?> getSession(int sessionId) async => GameSession(
@@ -177,6 +221,7 @@ class _GameHudDatabase implements DatabaseHelper {
 
   @override
   Future<List<Scenario>> getScenariosForTargetAge(int targetAge) async => [
+    if (lastAnalysis != null) seedScenarios.first,
     seedScenarios.firstWhere(
       (scenario) => scenario.title == 'Past Curfew in the Rain',
     ),
@@ -185,7 +230,20 @@ class _GameHudDatabase implements DatabaseHelper {
   @override
   Future<List<DecisionWithDetails>> getDecisionsForSession(
     int sessionId,
-  ) async => [];
+  ) async => [
+    if (lastAnalysis case final analysis?)
+      DecisionWithDetails(
+        decision: Decision(
+          sessionId: sessionId,
+          scenarioId: 1,
+          choiceText: 'Sit beside the crib.',
+          ageAtDecision: 1,
+          createdAt: DateTime(2026),
+        ),
+        scenario: seedScenarios.first,
+        analysis: analysis,
+      ),
+  ];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -13,11 +13,20 @@ Replace these placeholder files in `assets/images/` with final artwork:
 | `assets/images/banner.gif` | `2304×1368` | Title Screen (`HomeScreen`) | Animated title screen banner. |
 | `assets/images/background.png` | `3640×2048` | Game screen and Life Board | Pixel-art sky and meadow background. |
 | `assets/images/crosswalk_rain.jpg` | 16:9 (`1280×720`) | Intro Death & Mirrored Ending (`OnboardingScreen`, `EndingScreen`) | Classic isekai rainy night crosswalk: wet asphalt, glowing pedestrian signal, approaching delivery truck headlights in pixel rain. |
-| `assets/images/parents_meet_1.svg` | 16:9 (`1280×720`) | Intro Parents-Meet Cutscene (`OnboardingScreen`) | Rainy storefront awning where your young parents first reach for the same forgotten umbrella. |
-| `assets/images/parents_meet_2.svg` | 16:9 (`1280×720`) | Intro Parents-Meet Cutscene (`OnboardingScreen`) | Cozy corner café table with two steaming cups and a rainy window as they talk and laugh. |
-| `assets/images/parents_meet_3.svg` | 16:9 (`1280×720`) | Intro Parents-Meet Cutscene (`OnboardingScreen`) | Evening walk side-by-side under warm streetlamps, sharing a quiet promise before you are born. |
 | `assets/images/ending_dream_achieved.jpg` | 16:9 (`1280×720`) | Ending A & finished Life Board (`EndingScreen`, `LiveRoadmapScreen`) | Golden-hour hillside meadow overlooking a peaceful pixel town with floating lanterns and a sketchbook on a bench. |
 | `assets/images/ending_dream_unfulfilled.jpg` | 16:9 (`1280×720`) | Ending B & finished Life Board (`EndingScreen`, `LiveRoadmapScreen`) | Quiet bedroom window at dusk with rain streaks, warm desk lamp, closed dusty notebook, bittersweet blue-gray palette. |
+
+---
+
+## 1b. Parents-Meet Cutscene Illustrations
+
+Three matching ImageGen illustrations at `1280×720`, using the rainy crosswalk artwork as a style reference.
+
+| File | Memory |
+| --- | --- |
+| `assets/images/parents_meet_1.webp` | Before You Were Born. Two strangers reach for the same umbrella under a rainy storefront awning. |
+| `assets/images/parents_meet_2.webp` | Two Strangers. The couple talk over two steaming cups by a rainy café window. |
+| `assets/images/parents_meet_3.webp` | A Shared Promise. They walk home hand in hand under warm streetlamps. |
 
 ---
 
@@ -57,6 +66,7 @@ Currently in `assets/audio/`:
 | --- | --- | --- | --- |
 | `assets/audio/car_crash.wav` | 44.1kHz Mono WAV (3.2s) | Placeholder synthesized | Tire screech, impact and falling glass on the intro accident beat (`OnboardingScreen`). Impact lands 1.2s in. |
 | `assets/audio/rain_loop.wav` | 22kHz Mono WAV (6s loop) | Placeholder synthesized | Rain from the crosswalk opening through the intro accident (`OnboardingScreen`). |
+| `assets/audio/parents-meet.mp3` | MP3 | User-provided | “Your Love” by Juris, piano cover by Gerard Chua, from Memory 1 through the reincarnation scene (`OnboardingScreen`). |
 | `assets/audio/typewriter_blip.wav` | 22kHz Mono WAV (~26ms) | Placeholder synthesized | Undertale-style per-letter dialogue voice blip played on each character in `TypewriterText`. |
 
 ---

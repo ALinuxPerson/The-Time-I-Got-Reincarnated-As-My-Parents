@@ -325,12 +325,14 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
         ? widget.decisions[tile.index]
         : null;
     final scenario = widget.scenarios[tile.index];
-    final mood = decision?.analysis?.mood ?? 'neutral';
-    final backgroundAsset = WindowSceneBackground.backgroundAsset;
-    final portraitAsset = _portraitForStage(
-      scenario.ageStage,
-      mood: tile.isDone || tile.isCurrent ? mood : 'neutral',
-    );
+    final finished = widget.ending != null;
+    final analysis = decision?.analysis;
+    final mood = analysis?.mood ?? 'neutral';
+    final summary = widget.eventSummaries[decision?.decision.decisionId];
+    final reaction = analysis?.childReaction.trim();
+    final recap = finished && (reaction == null || reaction.isEmpty)
+        ? summary
+        : reaction;
 
     showDialog<void>(
       context: context,
@@ -411,22 +413,29 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  _buildDetailBanner(
-                    backgroundAsset: backgroundAsset,
-                    portraitAsset: portraitAsset,
-                    locked: !tile.isDone && !tile.isCurrent,
-                  ),
+                  if (!finished) ...[
+                    const SizedBox(height: 12),
+                    _buildDetailBanner(
+                      backgroundAsset: WindowSceneBackground.backgroundAsset,
+                      portraitAsset: _portraitForStage(
+                        scenario.ageStage,
+                        mood: mood,
+                      ),
+                      locked: !tile.isDone && !tile.isCurrent,
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   if (decision != null) ...[
-                    Text(
-                      scenario.description,
-                      style: OmoriTheme.hand(
-                        size: 16,
-                        color: OmoriColors.mutedInk,
+                    if (!finished) ...[
+                      Text(
+                        scenario.description,
+                        style: OmoriTheme.hand(
+                          size: 16,
+                          color: OmoriColors.mutedInk,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                    ],
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -448,42 +457,44 @@ class _GameOfLifeBoardViewState extends State<_GameOfLifeBoardView> {
                         ),
                       ),
                     ),
-                    if (decision.analysis != null) ...[
+                    if (recap != null && recap.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       Text(
-                        decision.analysis!.childReaction,
+                        recap,
                         style: OmoriTheme.hand(
                           size: 16,
                           color: OmoriColors.ink,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        decision.analysis!.interpretation,
-                        style: OmoriTheme.hand(
-                          size: 15,
-                          color: OmoriColors.mutedInk,
-                        ),
-                      ),
-                      if (widget.eventSummaries[decision.decision.decisionId]
-                          case final summary?
-                          when summary !=
-                              decision.analysis!.interpretation) ...[
+                    ],
+                    if (analysis != null) ...[
+                      if (!finished) ...[
                         const SizedBox(height: 8),
                         Text(
-                          summary,
+                          analysis.interpretation,
                           style: OmoriTheme.hand(
                             size: 15,
-                            color: OmoriColors.ink,
+                            color: OmoriColors.mutedInk,
                           ),
                         ),
+                        if (summary != null &&
+                            summary != analysis.interpretation) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            summary,
+                            style: OmoriTheme.hand(
+                              size: 15,
+                              color: OmoriColors.ink,
+                            ),
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 10),
                       StatDeltaChips(
-                        happinessDelta: decision.analysis!.happinessDelta,
-                        healthDelta: decision.analysis!.healthDelta,
-                        smartsDelta: decision.analysis!.smartsDelta,
-                        ambitionDelta: decision.analysis!.ambitionDelta,
+                        happinessDelta: analysis.happinessDelta,
+                        healthDelta: analysis.healthDelta,
+                        smartsDelta: analysis.smartsDelta,
+                        ambitionDelta: analysis.ambitionDelta,
                       ),
                     ],
                   ] else if (tile.isCurrent) ...[

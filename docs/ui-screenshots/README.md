@@ -1,8 +1,8 @@
 # Game UI screenshots
 
-335 PNGs across 147 states. Mobile is 390 × 844 px. Desktop is 1440 × 900 px.
+352 PNGs across 153 states. Mobile is 390 × 844 px. Desktop is 1440 × 900 px.
 
-The Flutter harness uses fixture saves and the offline story engine. It captures the game viewport, including focused input fields and scrolled content. Device chrome and system keyboards are outside the viewport capture.
+The Flutter harness uses fixture saves and the offline story engine. Saved response fixtures show the AI, offline, and unknown indicators in daylight and chat scenes. The captures include focused input fields and scrolled content. Device chrome and system keyboards are outside the game viewport.
 
 Gameplay includes all 14 seeded scenarios and the offline reaction to each preset choice, including the table scene’s silence option. Choice numbers refer to the scenario’s seed order. The game shuffles their displayed order.
 
@@ -72,6 +72,12 @@ To regenerate, run `tool/export_screenshots.sh FLUTTER_SDK GOOGLE_FONTS_CACHE OU
 | --- | --- | --- |
 | loading | [View](mobile-390x844/game/loading.png) | [View](desktop-1440x900/game/loading.png) |
 | no-scenarios | [View](mobile-390x844/game/no-scenarios.png) | [View](desktop-1440x900/game/no-scenarios.png) |
+| response-source/daylight-ai | [View](mobile-390x844/game/response-source/daylight-ai.png) · [Scroll 1](mobile-390x844/game/response-source/daylight-ai--scroll-1.png) | [View](desktop-1440x900/game/response-source/daylight-ai.png) |
+| response-source/daylight-offline | [View](mobile-390x844/game/response-source/daylight-offline.png) · [Scroll 1](mobile-390x844/game/response-source/daylight-offline--scroll-1.png) | [View](desktop-1440x900/game/response-source/daylight-offline.png) |
+| response-source/daylight-unknown | [View](mobile-390x844/game/response-source/daylight-unknown.png) · [Scroll 1](mobile-390x844/game/response-source/daylight-unknown--scroll-1.png) | [View](desktop-1440x900/game/response-source/daylight-unknown.png) |
+| response-source/messages-ai | [View](mobile-390x844/game/response-source/messages-ai.png) · [Scroll 1](mobile-390x844/game/response-source/messages-ai--scroll-1.png) | [View](desktop-1440x900/game/response-source/messages-ai.png) |
+| response-source/messages-offline | [View](mobile-390x844/game/response-source/messages-offline.png) · [Scroll 1](mobile-390x844/game/response-source/messages-offline--scroll-1.png) | [View](desktop-1440x900/game/response-source/messages-offline.png) |
+| response-source/messages-unknown | [View](mobile-390x844/game/response-source/messages-unknown.png) · [Scroll 1](mobile-390x844/game/response-source/messages-unknown--scroll-1.png) | [View](desktop-1440x900/game/response-source/messages-unknown.png) |
 | 01-the-3-00-am-crying/scene | [View](mobile-390x844/game/01-the-3-00-am-crying/scene.png) · [Scroll 1](mobile-390x844/game/01-the-3-00-am-crying/scene--scroll-1.png) | [View](desktop-1440x900/game/01-the-3-00-am-crying/scene.png) |
 | 01-the-3-00-am-crying/custom-reply | [View](mobile-390x844/game/01-the-3-00-am-crying/custom-reply.png) · [Scroll 1](mobile-390x844/game/01-the-3-00-am-crying/custom-reply--scroll-1.png) | [View](desktop-1440x900/game/01-the-3-00-am-crying/custom-reply.png) |
 | 01-the-3-00-am-crying/reaction-choice-1 | [View](mobile-390x844/game/01-the-3-00-am-crying/reaction-choice-1.png) | [View](desktop-1440x900/game/01-the-3-00-am-crying/reaction-choice-1.png) |
@@ -180,7 +186,7 @@ To regenerate, run `tool/export_screenshots.sh FLUTTER_SDK GOOGLE_FONTS_CACHE OU
 | finished-dream-achieved-ending-dialog | [View](mobile-390x844/life-board/finished-dream-achieved-ending-dialog.png) · [Scroll 1](mobile-390x844/life-board/finished-dream-achieved-ending-dialog--scroll-1.png) | [View](desktop-1440x900/life-board/finished-dream-achieved-ending-dialog.png) |
 | finished-dream-unfulfilled | [View](mobile-390x844/life-board/finished-dream-unfulfilled.png) | [View](desktop-1440x900/life-board/finished-dream-unfulfilled.png) |
 | finished-dream-unfulfilled-ending-dialog | [View](mobile-390x844/life-board/finished-dream-unfulfilled-ending-dialog.png) · [Scroll 1](mobile-390x844/life-board/finished-dream-unfulfilled-ending-dialog--scroll-1.png) | [View](desktop-1440x900/life-board/finished-dream-unfulfilled-ending-dialog.png) |
-| finished-milestone-dialog | [View](mobile-390x844/life-board/finished-milestone-dialog.png) · [Scroll 1](mobile-390x844/life-board/finished-milestone-dialog--scroll-1.png) | [View](desktop-1440x900/life-board/finished-milestone-dialog.png) |
+| finished-milestone-dialog | [View](mobile-390x844/life-board/finished-milestone-dialog.png) | [View](desktop-1440x900/life-board/finished-milestone-dialog.png) |
 | finished-zoomed-out | [View](mobile-390x844/life-board/finished-zoomed-out.png) | [View](desktop-1440x900/life-board/finished-zoomed-out.png) |
 
 ## Endings

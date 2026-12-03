@@ -8,6 +8,7 @@ import '../models/pronouns.dart';
 class DecisionAnalysisResult {
   final String childReaction;
   final String interpretation;
+  final bool generatedByAi;
   final String mood; // neutral | happy | anxious | sad | proud | quiet
   final int happinessDelta;
   final int healthDelta;
@@ -18,6 +19,7 @@ class DecisionAnalysisResult {
     required this.childReaction,
     required this.interpretation,
     required this.mood,
+    this.generatedByAi = false,
     this.happinessDelta = 0,
     this.healthDelta = 0,
     this.smartsDelta = 0,
@@ -119,6 +121,7 @@ Return STRICT JSON with exactly these keys:
             childReaction: reaction,
             interpretation: interpretation,
             mood: mood,
+            generatedByAi: true,
             happinessDelta: _clampDelta(jsonMap['happiness_delta']),
             healthDelta: _clampDelta(jsonMap['health_delta']),
             smartsDelta: _clampDelta(jsonMap['smarts_delta']),
@@ -248,13 +251,16 @@ Return STRICT JSON with this exact schema:
   Future<Map<String, dynamic>> _callGeminiJson(String prompt) async {
     final uri = Uri.parse(
       'https://generativelanguage.googleapis.com/v1beta/models/'
-      'gemini-2.5-flash:generateContent?key=$activeApiKey',
+      'gemini-3.5-flash-lite:generateContent',
     );
 
     final response = await _client
         .post(
           uri,
-          headers: {'Content-Type': 'application/json'},
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': activeApiKey,
+          },
           body: jsonEncode({
             'contents': [
               {
@@ -263,10 +269,7 @@ Return STRICT JSON with this exact schema:
                 ],
               },
             ],
-            'generationConfig': {
-              'responseMimeType': 'application/json',
-              'temperature': 0.8,
-            },
+            'generationConfig': {'responseMimeType': 'application/json'},
           }),
         )
         .timeout(const Duration(seconds: 15));

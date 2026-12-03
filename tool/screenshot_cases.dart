@@ -287,6 +287,27 @@ final _screenshotCases = <Case>[
     () => const GameScreen(sessionId: 1),
   ),
   Case('game/no-scenarios', () => _Db(), () => const GameScreen(sessionId: 1)),
+  for (final (layout, scenario) in [
+    ('daylight', 'Clinging at the School Gate'),
+    ('messages', 'Past Curfew in the Rain'),
+  ])
+    for (final (source, generatedByAi, tooltip) in [
+      ('ai', true, 'AI-generated response'),
+      ('offline', false, 'Offline response'),
+      ('unknown', null, 'Response source unavailable'),
+    ])
+      Case(
+        'game/response-source/$layout-$source',
+        () => _Db(
+          scenarios: [_run.first, _titled(scenario)],
+          decisions: [_decided(_run.first, 1, generatedByAi: generatedByAi)],
+        ),
+        () => const GameScreen(sessionId: 1),
+        (tester) async {
+          await _skipText(tester);
+          expect(find.byTooltip(tooltip), findsOneWidget);
+        },
+      ),
   for (var i = 0; i < _run.length; i++) ..._scenarioCaptures(i),
   Case(
     'life-board/loading',

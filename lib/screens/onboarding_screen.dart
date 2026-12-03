@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
@@ -63,9 +64,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int? _createdSessionId;
   int _introBeat = -1; // -1 = wizard, 0..6 = intro & parents-meet cutscene
   Timer? _crashTimer; // Pending while the accident text leads up to it.
+  AudioPlayer? _parentsMusic;
+  Future<void> _parentsMusicUpdate = Future<void>.value();
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
     onHide: SoundService.stopRain,
     onShow: _syncRain,
+    onStateChange: (_) => _syncParentsMusic(),
   );
 
   @override
@@ -81,6 +85,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _syncParentsMusic();
     if (_introBeat >= 0) {
       _silenceCrash();
       SoundService.stopRain();
@@ -210,6 +215,86 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     raining ? SoundService.startRain() : SoundService.stopRain();
   }
 
+  bool get _shouldKeepParentsMusic {
+    if (!mounted || !SoundService.enabled || _createdSessionId == null) {
+      return false;
+    }
+    return switch (_introBeats[_introBeat].kind) {
+      _IntroBeatKind.parentsMeet || _IntroBeatKind.rebirth => true,
+      _ => false,
+    };
+  }
+
+  bool get _appIsActive {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == null || state == AppLifecycleState.resumed;
+  }
+
+  void _syncParentsMusic({bool fadeOut = false}) {
+    // Keep one player through the memories and rebirth, including focus changes.
+    _parentsMusicUpdate = _parentsMusicUpdate
+        .then((_) async {
+          if (!_shouldKeepParentsMusic) {
+            final player = _parentsMusic;
+            _parentsMusic = null;
+            if (player != null) {
+              try {
+                if (fadeOut &&
+                    (player.state == PlayerState.playing ||
+                        player.state == PlayerState.completed)) {
+                  await _fadeOutParentsMusic(player);
+                }
+              } finally {
+                await player.dispose();
+              }
+            }
+            return;
+          }
+          if (!_appIsActive) {
+            if (_parentsMusic?.state == PlayerState.playing ||
+                _parentsMusic?.state == PlayerState.completed) {
+              await _parentsMusic?.pause();
+            }
+            return;
+          }
+          final player = _parentsMusic ??= await _loadParentsMusic();
+          if (_shouldKeepParentsMusic &&
+              _appIsActive &&
+              (player.state == PlayerState.stopped ||
+                  player.state == PlayerState.paused)) {
+            await player.resume();
+          }
+        })
+        .catchError((Object error) {
+          debugPrint('Parents-meet music unavailable: $error');
+        });
+  }
+
+  Future<void> _fadeOutParentsMusic(AudioPlayer player) async {
+    // End just before the 620 ms page transition finishes.
+    const steps = 14;
+    const interval = Duration(milliseconds: 40);
+    final startVolume = player.volume;
+    for (var step = 1; step <= steps; step++) {
+      await Future<void>.delayed(interval);
+      if (!_appIsActive || !SoundService.enabled) return;
+      await player.setVolume(startVolume * (1 - step / steps));
+    }
+  }
+
+  Future<AudioPlayer> _loadParentsMusic() async {
+    final player = AudioPlayer()..positionUpdater = null;
+    try {
+      await player.setReleaseMode(ReleaseMode.loop);
+      await player.setVolume(0.37);
+      await player.setSource(AssetSource('audio/parents-meet.mp3'));
+      return player;
+    } catch (_) {
+      await player.dispose();
+      rethrow;
+    }
+  }
+
   List<_IntroBeat> get _introBeats => [
     _IntroBeat(
       kind: _IntroBeatKind.whiteSpace,
@@ -229,19 +314,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     const _IntroBeat(
       kind: _IntroBeatKind.parentsMeet,
       caption: 'MEMORY 01 • BEFORE YOU WERE BORN',
-      imageAsset: 'assets/images/parents_meet_1.svg',
+      imageAsset: 'assets/images/parents_meet_1.webp',
       text: '[ SYSTEM: REWINDING TIMELINE ]\n\nYears before you were ever born, the white fades into a rainy storefront awning. Two strangers reach for the same forgotten umbrella — younger, softer, carrying none of the exhaustion you remember.',
     ),
     const _IntroBeat(
       kind: _IntroBeatKind.parentsMeet,
       caption: 'MEMORY 02 • TWO STRANGERS',
-      imageAsset: 'assets/images/parents_meet_2.svg',
+      imageAsset: 'assets/images/parents_meet_2.webp',
       text: 'They share a quiet corner table over two steaming cups while the rain taps against the glass. For the first time, you see your parents not as "Mom" and "Dad", but as two hopeful people still figuring out who they want to be.',
     ),
     const _IntroBeat(
       kind: _IntroBeatKind.parentsMeet,
       caption: 'MEMORY 03 • A SHARED PROMISE',
-      imageAsset: 'assets/images/parents_meet_3.svg',
+      imageAsset: 'assets/images/parents_meet_3.webp',
       text: 'Seasons pass in a single breath — a walk home under warm streetlamps, laughter in a tiny kitchen, a whispered promise to give their future child everything they never had. Then the light blooms bright.',
     ),
     _IntroBeat(
@@ -281,13 +366,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _introBeat++;
       });
       _syncRain();
+      _syncParentsMusic();
       _cueCrash(_introBeats[_introBeat]);
-    } else if (_createdSessionId != null) {
+    } else if (_createdSessionId case final sessionId?) {
+      _createdSessionId = null;
+      _syncParentsMusic(fadeOut: true);
       SoundService.playUi(UiSound.confirm);
       Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
-          builder: (_) => GameScreen(sessionId: _createdSessionId!),
+          builder: (_) => GameScreen(sessionId: sessionId),
         ),
       );
     }

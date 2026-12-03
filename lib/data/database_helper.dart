@@ -7,7 +7,7 @@ import 'scenario_seed.dart';
 
 class DatabaseHelper {
   static const String _dbName = 'reincarnated_as_parents.db';
-  static const int _dbVersion = 3;
+  static const int _dbVersion = 4;
 
   static DatabaseHelper instance = DatabaseHelper._internal();
 
@@ -94,6 +94,11 @@ class DatabaseHelper {
         "ALTER TABLE PLAYER ADD COLUMN sex TEXT NOT NULL DEFAULT 'Unspecified'",
       );
     }
+    if (oldVersion < 4) {
+      await db.execute(
+        'ALTER TABLE AI_ANALYSIS ADD COLUMN generated_by_ai INTEGER',
+      );
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -162,6 +167,7 @@ class DatabaseHelper {
         decision_id INTEGER NOT NULL UNIQUE,
         interpretation TEXT NOT NULL,
         child_reaction TEXT NOT NULL,
+        generated_by_ai INTEGER,
         mood TEXT NOT NULL DEFAULT 'neutral',
         happiness_delta INTEGER NOT NULL DEFAULT 0,
         health_delta INTEGER NOT NULL DEFAULT 0,
@@ -417,6 +423,7 @@ class DatabaseHelper {
     required String interpretation,
     required String childReaction,
     required String mood,
+    required bool generatedByAi,
     int happinessDelta = 0,
     int healthDelta = 0,
     int smartsDelta = 0,
@@ -427,6 +434,7 @@ class DatabaseHelper {
       'decision_id': decisionId,
       'interpretation': interpretation,
       'child_reaction': childReaction,
+      'generated_by_ai': generatedByAi ? 1 : 0,
       'mood': mood,
       'happiness_delta': happinessDelta,
       'health_delta': healthDelta,
@@ -438,6 +446,7 @@ class DatabaseHelper {
       decisionId: decisionId,
       interpretation: interpretation,
       childReaction: childReaction,
+      generatedByAi: generatedByAi,
       mood: mood,
       happinessDelta: happinessDelta,
       healthDelta: healthDelta,
@@ -456,7 +465,7 @@ class DatabaseHelper {
         d.decision_id, d.session_id, d.scenario_id, d.choice_text,
         d.age_at_decision, d.created_at AS d_created_at,
         s.title, s.description, s.age_stage, s.theme, s.min_age, s.max_age, s.preset_choices,
-        a.analysis_id, a.interpretation, a.child_reaction, a.mood,
+        a.analysis_id, a.interpretation, a.child_reaction, a.mood, a.generated_by_ai,
         a.happiness_delta, a.health_delta, a.smarts_delta, a.ambition_delta
       FROM DECISION d
       INNER JOIN SCENARIO s ON s.scenario_id = d.scenario_id
@@ -487,17 +496,7 @@ class DatabaseHelper {
         'preset_choices': row['preset_choices'],
       });
       final analysis = row['analysis_id'] != null
-          ? AiAnalysis(
-              analysisId: row['analysis_id'] as int,
-              decisionId: decision.decisionId!,
-              interpretation: row['interpretation'] as String,
-              childReaction: row['child_reaction'] as String,
-              mood: (row['mood'] as String?) ?? 'neutral',
-              happinessDelta: (row['happiness_delta'] as int?) ?? 0,
-              healthDelta: (row['health_delta'] as int?) ?? 0,
-              smartsDelta: (row['smarts_delta'] as int?) ?? 0,
-              ambitionDelta: (row['ambition_delta'] as int?) ?? 0,
-            )
+          ? AiAnalysis.fromMap(row)
           : null;
       return DecisionWithDetails(
         decision: decision,

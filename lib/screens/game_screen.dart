@@ -193,6 +193,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       interpretation: aiResult.interpretation,
       childReaction: aiResult.childReaction,
       mood: aiResult.mood,
+      generatedByAi: aiResult.generatedByAi,
       happinessDelta: aiResult.happinessDelta,
       healthDelta: aiResult.healthDelta,
       smartsDelta: aiResult.smartsDelta,
@@ -365,6 +366,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         : lifeStageChoiceKindFor(scenario);
     final dimScene = showMessages || stageKind == LifeStageChoiceKind.phoneCall;
     final toolbarInk = dimScene ? const Color(0xFFF4F8FF) : OmoriColors.ink;
+    final generatedByAi = _decisions.lastOrNull?.analysis?.generatedByAi;
+    final replyIsLive = !_submitting && generatedByAi == true;
+    final (replyIcon, replyTooltip) = switch ((_submitting, generatedByAi)) {
+      (true, _) => (Icons.hourglass_empty_rounded, 'Waiting for a response'),
+      (false, true) => (Icons.auto_awesome_rounded, 'AI-generated response'),
+      (false, false) => (Icons.cloud_off_outlined, 'Offline response'),
+      (false, null) => (
+        Icons.auto_awesome_outlined,
+        _decisions.isEmpty ? 'No response yet' : 'Response source unavailable',
+      ),
+    };
+    final replyAccent = dimScene
+        ? const Color(0xFFFFDF94)
+        : OmoriColors.dreamIndigo;
     // No left column for the character, so it shares a header with the stats.
     final compact = leftReserve == 0;
     final header = Padding(
@@ -399,6 +414,33 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      Tooltip(
+                        message: replyTooltip,
+                        triggerMode: TooltipTriggerMode.tap,
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: Center(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: replyIsLive
+                                    ? replyAccent.withValues(alpha: 0.18)
+                                    : Colors.transparent,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Icon(
+                                  replyIcon,
+                                  size: 20,
+                                  color: replyIsLive
+                                      ? replyAccent
+                                      : toolbarInk.withValues(alpha: 0.72),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       IconButton(
                         tooltip: 'Life Board',
                         icon: Icon(
@@ -469,15 +511,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                 switchInCurve: Curves.easeInOutSine,
                                 switchOutCurve: Curves.easeInOutSine,
                                 child: _submitting
-                                    ? Center(
-                                        key: const ValueKey('stage_submitting'),
-                                        child: Text(
-                                          '...',
-                                          style: OmoriTheme.hand(
-                                            size: 26,
-                                            color: OmoriColors.mutedInk,
-                                          ),
-                                        ),
+                                    ? const _ReactionWaiting(
+                                        key: ValueKey('stage_submitting'),
                                       )
                                     : _activeReactionBeat != null
                                     ? KeyedSubtree(
@@ -740,6 +775,120 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ],
     );
   }
+}
+
+class _ReactionWaiting extends StatefulWidget {
+  const _ReactionWaiting({super.key});
+
+  @override
+  State<_ReactionWaiting> createState() => _ReactionWaitingState();
+}
+
+class _ReactionWaitingState extends State<_ReactionWaiting>
+    with SingleTickerProviderStateMixin {
+  late final _sand = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2500),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sand.stop();
+      _sand.value = 0.45;
+    } else if (!_sand.isAnimating) {
+      _sand.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sand.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              size: const Size(52, 48),
+              painter: _HourglassPainter(_sand),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Waiting for their reaction',
+            textAlign: TextAlign.center,
+            style: OmoriTheme.hand(size: 20, color: OmoriColors.mutedInk),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HourglassPainter extends CustomPainter {
+  _HourglassPainter(this.progress) : super(repaint: progress);
+
+  final Animation<double> progress;
+
+  // Frame, upper sand, and lower sand on a 13-by-12 pixel grid.
+  static const _pixels = [
+    '.###########.',
+    '..#.......#..',
+    '..#ttttttt#..',
+    '...#ttttt#...',
+    '....#ttt#....',
+    '.....#t#.....',
+    '.....#.#.....',
+    '....#.b.#....',
+    '...#.bbb.#...',
+    '..#.bbbbb.#..',
+    '..#bbbbbbb#..',
+    '.###########.',
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pixel = size.width / _pixels.first.length;
+    final frame = Paint()..color = OmoriColors.dreamIndigo;
+    final sand = Paint()..color = const Color(0xFFB27A30);
+    final emptiedRows = (progress.value * 4).floor();
+    final filledRows = 1 + emptiedRows;
+
+    for (final (y, row) in _pixels.indexed) {
+      for (var x = 0; x < row.length; x++) {
+        final paint = switch (row[x]) {
+          '#' => frame,
+          't' when y >= 2 + emptiedRows => sand,
+          'b' when y >= 11 - filledRows => sand,
+          _ => null,
+        };
+        if (paint != null) {
+          canvas.drawRect(
+            Rect.fromLTWH(x * pixel, y * pixel, pixel, pixel),
+            paint,
+          );
+        }
+      }
+    }
+
+    final grainY = 6 + ((progress.value * 7 % 1) * 4).floor();
+    canvas.drawRect(
+      Rect.fromLTWH(6 * pixel, grainY * pixel, pixel, pixel),
+      sand,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HourglassPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 /// Narrow layout: the full-body character, then the age and stats beside it.

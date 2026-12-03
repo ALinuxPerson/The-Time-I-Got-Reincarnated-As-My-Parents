@@ -209,6 +209,9 @@ class AiAnalysis {
   final int decisionId;
   final String interpretation;
   final String childReaction;
+
+  /// Null for decisions saved before response sources were recorded.
+  final bool? generatedByAi;
   final String mood; // 'neutral' | 'happy' | 'anxious' | 'sad' | 'proud' | 'quiet'
   final int happinessDelta;
   final int healthDelta;
@@ -220,6 +223,7 @@ class AiAnalysis {
     required this.decisionId,
     required this.interpretation,
     required this.childReaction,
+    this.generatedByAi,
     this.mood = 'neutral',
     this.happinessDelta = 0,
     this.healthDelta = 0,
@@ -232,6 +236,11 @@ class AiAnalysis {
     'decision_id': decisionId,
     'interpretation': interpretation,
     'child_reaction': childReaction,
+    'generated_by_ai': switch (generatedByAi) {
+      true => 1,
+      false => 0,
+      null => null,
+    },
     'mood': mood,
     'happiness_delta': happinessDelta,
     'health_delta': healthDelta,
@@ -244,6 +253,11 @@ class AiAnalysis {
     decisionId: map['decision_id'] as int,
     interpretation: map['interpretation'] as String,
     childReaction: map['child_reaction'] as String,
+    generatedByAi: switch (map['generated_by_ai']) {
+      1 => true,
+      0 => false,
+      _ => null,
+    },
     mood: (map['mood'] as String?) ?? 'neutral',
     happinessDelta: (map['happiness_delta'] as int?) ?? 0,
     healthDelta: (map['health_delta'] as int?) ?? 0,

@@ -197,6 +197,7 @@ DecisionWithDetails _decided(
   Scenario scenario,
   int id, {
   String mood = 'neutral',
+  bool? generatedByAi = false,
 }) => DecisionWithDetails(
   scenario: scenario,
   decision: Decision(
@@ -209,6 +210,7 @@ DecisionWithDetails _decided(
   ),
   analysis: AiAnalysis(
     decisionId: id,
+    generatedByAi: generatedByAi,
     mood: mood,
     interpretation:
         'You chose closeness over rest, and the pattern of showing up when '
@@ -337,6 +339,7 @@ class _Db implements DatabaseHelper {
     required String interpretation,
     required String childReaction,
     required String mood,
+    required bool generatedByAi,
     int happinessDelta = 0,
     int healthDelta = 0,
     int smartsDelta = 0,
@@ -345,6 +348,7 @@ class _Db implements DatabaseHelper {
     decisionId: decisionId,
     interpretation: interpretation,
     childReaction: childReaction,
+    generatedByAi: generatedByAi,
     mood: mood,
     happinessDelta: happinessDelta,
     healthDelta: healthDelta,
@@ -965,6 +969,11 @@ void main() {
       if (_only.isNotEmpty && !only.hasMatch(id)) continue;
 
       testWidgets(id, (tester) async {
+        // Keep frames enabled while preventing title and gameplay music from
+        // trying to open native audio streams in the headless renderer.
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
         final database = DatabaseHelper.instance;
         DatabaseHelper.instance = state.db();
         tester.view.devicePixelRatio = 1;

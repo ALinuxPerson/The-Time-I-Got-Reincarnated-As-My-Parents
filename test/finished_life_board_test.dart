@@ -6,6 +6,7 @@ import 'package:the_time_i_got_reincarnated_as_my_parents/models/models.dart';
 import 'package:the_time_i_got_reincarnated_as_my_parents/screens/roadmap_screen.dart';
 import 'package:the_time_i_got_reincarnated_as_my_parents/services/sound_service.dart';
 import 'package:the_time_i_got_reincarnated_as_my_parents/theme/omori_theme.dart';
+import 'package:the_time_i_got_reincarnated_as_my_parents/widgets/sketchy_widgets.dart';
 
 void main() {
   testWidgets('shows a finished life, with its ending, on the Life Board', (
@@ -47,8 +48,14 @@ void main() {
 
     await tester.tap(find.text('1'));
     await tester.pumpAndSettle();
-    expect(find.text('That night stayed with her.'), findsOneWidget);
-    expect(find.textContaining('Pick her up'), findsWidgets);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.byType(ArtworkImage), findsNothing);
+    expect(find.textContaining('Pick her up'), findsOneWidget);
+    expect(find.text('She settles.'), findsOneWidget);
+    expect(find.byType(StatDeltaChips), findsOneWidget);
+    expect(find.textContaining('You have work in three hours'), findsNothing);
+    expect(find.text('A warm choice.'), findsNothing);
+    expect(find.text('That night stayed with her.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
