@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/database_helper.dart';
@@ -30,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _musicUpdate = Future<void>.value();
   bool _musicReady = false;
   bool _musicPlaying = false;
+  // Web playback must originate from a user gesture.
+  bool _showPlayMusic = kIsWeb;
   ModalRoute<dynamic>? _titleRoute;
   bool _settingsOpen = false;
 
@@ -67,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _syncTitleMusic() {
+  void _syncTitleMusic({bool fromGesture = false}) {
     // Serialize native player operations across navigation and app focus changes.
     _musicUpdate = _musicUpdate.then((_) async {
       try {
@@ -85,9 +88,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (_shouldPlayMusic && music.volume != _titleVolume) {
             await music.setVolume(_titleVolume);
           }
-          if (_shouldPlayMusic && !_musicPlaying) {
-            await music.resume();
+          if (_shouldPlayMusic &&
+              !_musicPlaying &&
+              (!_showPlayMusic || fromGesture)) {
+            try {
+              await music.resume();
+            } catch (_) {
+              // Browsers can require a gesture before playing audible media.
+              if (kIsWeb && mounted && !_showPlayMusic) {
+                setState(() => _showPlayMusic = true);
+              }
+              rethrow;
+            }
             _musicPlaying = true;
+            if (mounted && _showPlayMusic) {
+              setState(() => _showPlayMusic = false);
+            }
           }
         } else if (player != null && _musicPlaying) {
           if (_appIsActive) await _fadeOutMusic(player);
@@ -368,6 +384,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               ),
                             ),
                           ),
+                          if (_showPlayMusic)
+                            TextButton.icon(
+                              onPressed: () => _syncTitleMusic(fromGesture: true),
+                              style: _menuStyle(_mutedPaper),
+                              icon: const Icon(
+                                Icons.volume_up_outlined,
+                                size: 17,
+                              ),
+                              label: Text(
+                                'Play title music',
+                                style: OmoriTheme.hand(
+                                  size: 13,
+                                  color: _mutedPaper,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
