@@ -13,10 +13,23 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late String _apiKey = AiService.runtimeApiKey ?? '';
+  bool _saving = false;
 
-  void _save() {
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await AiService.saveApiKey(_apiKey);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save the Gemini API key.')),
+      );
+      return;
+    }
+    if (!mounted) return;
     SoundService.playUi(UiSound.confirm);
-    AiService.runtimeApiKey = _apiKey.trim();
     Navigator.of(context).pop();
   }
 
@@ -24,7 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
+    final screen = Scaffold(
       appBar: AppBar(
         leading: BackButton(
           onPressed: SoundService.withUiSound(
@@ -55,8 +68,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Add a Gemini API key for live interpretations and story '
-                    'roadmaps. If no key is configured, the game uses the '
-                    'offline story engine.',
+                    'roadmaps. The key is saved on this device. Clear the '
+                    'field and save to remove it.',
                     style: OmoriTheme.hand(
                       size: 16,
                       color: OmoriColors.mutedInk,
@@ -65,6 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 24),
                   TextFormField(
                     initialValue: _apiKey,
+                    enabled: !_saving,
                     onChanged: (value) => _apiKey = value,
                     onFieldSubmitted: (_) => _save(),
                     obscureText: true,
@@ -88,8 +102,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           borderRadius: BorderRadius.all(Radius.circular(4)),
                         ),
                       ),
-                      onPressed: _save,
-                      child: const Text('Save'),
+                      onPressed: _saving ? null : _save,
+                      child: Text(_saving ? 'Saving…' : 'Save'),
                     ),
                   ),
                 ],
@@ -99,5 +113,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+    return PopScope(canPop: !_saving, child: screen);
   }
 }

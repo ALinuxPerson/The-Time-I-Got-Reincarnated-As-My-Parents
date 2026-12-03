@@ -7,7 +7,7 @@ import 'scenario_seed.dart';
 
 class DatabaseHelper {
   static const String _dbName = 'reincarnated_as_parents.db';
-  static const int _dbVersion = 4;
+  static const int _dbVersion = 5;
 
   static DatabaseHelper instance = DatabaseHelper._internal();
 
@@ -99,9 +99,20 @@ class DatabaseHelper {
         'ALTER TABLE AI_ANALYSIS ADD COLUMN generated_by_ai INTEGER',
       );
     }
+    if (oldVersion < 5) await _createSettingsTable(db);
+  }
+
+  Future<void> _createSettingsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE GAME_SETTING (
+        name TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+      )
+    ''');
   }
 
   Future<void> _onCreate(Database db, int version) async {
+    await _createSettingsTable(db);
     // 1. PLAYER
     await db.execute('''
       CREATE TABLE PLAYER (
@@ -220,6 +231,29 @@ class DatabaseHelper {
       await _database!.close();
       _database = null;
     }
+  }
+
+  Future<String?> getSetting(String name) async {
+    final db = await database;
+    final rows = await db.query(
+      'GAME_SETTING',
+      columns: ['value'],
+      where: 'name = ?',
+      whereArgs: [name],
+    );
+    return rows.isEmpty ? null : rows.single['value'] as String;
+  }
+
+  Future<void> setSetting(String name, String? value) async {
+    final db = await database;
+    if (value == null) {
+      await db.delete('GAME_SETTING', where: 'name = ?', whereArgs: [name]);
+      return;
+    }
+    await db.insert('GAME_SETTING', {
+      'name': name,
+      'value': value,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   // --- PLAYER & SESSION ---

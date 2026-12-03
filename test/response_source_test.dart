@@ -69,6 +69,35 @@ void main() {
     expect(offline.childReaction, isNotEmpty);
   });
 
+  test('restores a saved Gemini key and persists its removal', () async {
+    sqfliteFfiInit();
+    final directory = await Directory.systemTemp.createTemp('gemini-key-test');
+    final previousDatabase = DatabaseHelper.instance;
+    final previousKey = AiService.runtimeApiKey;
+    final database = DatabaseHelper.forTest(
+      factory: databaseFactoryFfi,
+      path: '${directory.path}/life.db',
+    );
+    DatabaseHelper.instance = database;
+    addTearDown(() async {
+      DatabaseHelper.instance = previousDatabase;
+      AiService.runtimeApiKey = previousKey;
+      await database.close();
+      await directory.delete(recursive: true);
+    });
+
+    await AiService.saveApiKey('  sample-key  ');
+    await database.close();
+    AiService.runtimeApiKey = null;
+    await AiService.restoreApiKey();
+    expect(AiService.activeApiKey, 'sample-key');
+
+    await AiService.saveApiKey('  ');
+    await database.close();
+    await AiService.restoreApiKey();
+    expect(AiService.runtimeApiKey, isNull);
+  });
+
   test('retains known sources and leaves older save data unknown', () async {
     sqfliteFfiInit();
     final dir = await Directory.systemTemp.createTemp('response-source-test');
@@ -109,6 +138,7 @@ void main() {
 
     await saveReply(0, generatedByAi: false);
     final beforeUpgrade = await database.database;
+    await beforeUpgrade.execute('DROP TABLE GAME_SETTING');
     await beforeUpgrade.execute(
       'ALTER TABLE AI_ANALYSIS DROP COLUMN generated_by_ai',
     );
@@ -122,5 +152,6 @@ void main() {
       saved.map((item) => item.analysis?.generatedByAi),
       orderedEquals([null, true, false]),
     );
+    expect(await database.getSetting('gemini_api_key'), isNull);
   });
 }

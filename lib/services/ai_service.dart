@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../data/database_helper.dart';
 import '../models/models.dart';
 import '../models/pronouns.dart';
 
@@ -43,7 +44,19 @@ class StoryRoadmapResult {
 
 class AiService {
   static const String _envApiKey = String.fromEnvironment('GEMINI_API_KEY');
+  static const String _apiKeySetting = 'gemini_api_key';
   static String? runtimeApiKey;
+
+  static Future<void> restoreApiKey() async {
+    runtimeApiKey = await DatabaseHelper.instance.getSetting(_apiKeySetting);
+  }
+
+  static Future<void> saveApiKey(String input) async {
+    final key = input.trim();
+    final value = key.isEmpty ? null : key;
+    await DatabaseHelper.instance.setSetting(_apiKeySetting, value);
+    runtimeApiKey = value;
+  }
 
   static String get activeApiKey {
     final runtime = runtimeApiKey?.trim();
